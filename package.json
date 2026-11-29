@@ -1,0 +1,10 @@
+{
+  "name": "ecom-ai-chatbot", "version": "1.0.0", "private": true,
+  "scripts": {
+    "setup": "npm --prefix backend install && npm --prefix frontend install",
+    "backend": "npm --prefix backend start",
+    "frontend": "npm --prefix frontend run dev",
+    "start": "concurrently -n API,WEB -c blue,green \"npm run backend\" \"npm run frontend\""
+  },
+  "devDependencies": { "concurrently": "^9.0.1" }
+}
