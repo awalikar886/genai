@@ -114,7 +114,7 @@ export default function Navbar({ onOpenSearch }) {
 
           <Link
             to={user ? '/account' : '/login'}
-            className="glass-pill-btn glass-icon-btn"
+            className="glass-pill-btn glass-icon-btn hide-xs"
             aria-label={user ? 'Customer Account' : 'Sign In'}
             title={user ? `Account (${user.name})` : 'Sign In'}
           >

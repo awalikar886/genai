@@ -129,10 +129,8 @@ export default function Showroom360({ products = [], mediaSummary = {}, loading 
             return (
               <div
                 key={p._id}
-                className="fallback-garment-card"
+                className={`fallback-garment-card ${isCenter ? 'is-center' : ''}`}
                 style={{
-                  flex: '0 0 238px',
-                  transform: isCenter ? 'translateY(-10px) scale(1.04)' : 'scale(0.96)',
                   borderColor: isCenter ? 'var(--beige)' : 'var(--border-subtle)',
                   boxShadow: isCenter ? '0 24px 54px rgba(0, 0, 0, 0.72)' : 'none',
                   position: 'relative',
@@ -153,7 +151,6 @@ export default function Showroom360({ products = [], mediaSummary = {}, loading 
                     src={p.image}
                     alt={p.name}
                     draggable={false}
-                    style={{ height: 245, objectFit: 'cover', width: '100%' }}
                   />
                   {has360 && (
                     <button
