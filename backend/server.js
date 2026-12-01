@@ -48,9 +48,9 @@ app.use((err, req, res, next) => {
 });
 
 async function connect() {
-  const uri = process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/ecom_ai';
+  const uri = process.env.MONGO_URI || process.env.MONGO_URL || 'mongodb://127.0.0.1:27017/ecom_ai';
   try {
-    await mongoose.connect(uri, { serverSelectionTimeoutMS: 4000 });
+    await mongoose.connect(uri, { dbName: process.env.MONGO_DB || 'ecom_ai', serverSelectionTimeoutMS: 5000 });
     console.log('Connected to MongoDB');
   } catch (e) {
     console.log('MongoDB not reachable. Starting a temporary in-memory database (first run downloads it, please wait)...');

@@ -1,7 +1,7 @@
 FROM node:20-bookworm-slim
 
-# Install FFmpeg for 360° turntable video frame extraction
-RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg ca-certificates && rm -rf /var/lib/apt/lists/*
+# Install FFmpeg (for 360° video extraction) and libcurl4 (MongoMemoryServer fallback compatibility)
+RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg libcurl4 ca-certificates && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
 
