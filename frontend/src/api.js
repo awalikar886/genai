@@ -4,17 +4,29 @@ export async function api(path, { method = 'GET', body, token } = {}) {
     body: body ? JSON.stringify(body) : undefined,
     headers: {
       'Content-Type': 'application/json',
-      ...(token ? { Authorization: 'Bearer ' + token } : {})
-    }
+      ...(token ? { Authorization: 'Bearer ' + token } : {}),
+    },
   });
   const d = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(d.message || 'Request failed');
   return d;
 }
 
+export async function apiUpload(path, formData, token, method = 'POST') {
+  const r = await fetch('/api' + path, {
+    method,
+    body: formData,
+    headers: {
+      ...(token ? { Authorization: 'Bearer ' + token } : {}),
+    },
+  });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.message || 'Upload failed');
+  return d;
+}
+
 export const inr = n => '₹' + Number(n || 0).toLocaleString('en-IN');
 
-// Derives consistent MRP for fashion product discount presentation based on product ID seed
 export function getProductDiscount(product) {
   if (!product) return { mrp: 0, discountPercent: 0 };
   const idStr = String(product._id || product.name || '0');

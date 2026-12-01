@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { Sparkles, X, Send, ArrowUpRight } from 'lucide-react';
 import { api, inr } from '../api.js';
 import { useStore } from '../store.jsx';
 
 const SUGGESTIONS = [
-  '⚡ Suggest top deals under ₹20,000',
-  '💻 Best laptops for students & coding',
-  '📦 Where is my recent order?',
-  '🎧 Noise cancelling headphones recommendation',
+  'Suggest trending hoodies under ₹4,000',
+  'Best outerwear jackets for winter',
+  'Where is my recent order?',
+  'Show relaxed shirts & denim',
 ];
 
 export default function Chat() {
@@ -18,7 +19,7 @@ export default function Chat() {
   const [msgs, setMsgs] = useState([
     {
       role: 'assistant',
-      content: "Hey! 👋 I'm your SliKK AI shopping assistant. Looking for outfit fits, specs, budget recommendations, or order tracking?",
+      content: 'Welcome to THE HOX Concierge. Ask for tailored outfit curation, budget picks, or live order tracking.',
     },
   ]);
   const endRef = useRef();
@@ -55,7 +56,7 @@ export default function Chat() {
         ...m,
         {
           role: 'assistant',
-          content: 'Sorry, I hit a snag: ' + e.message,
+          content: 'Unable to reach concierge: ' + e.message,
         },
       ]);
     } finally {
@@ -66,79 +67,95 @@ export default function Chat() {
   if (!open) {
     return (
       <button
-        className="chat-fab-pulse"
+        type="button"
+        className="archive-chat-fab"
         onClick={() => setOpen(true)}
-        aria-label="Open AI Shopping Assistant"
+        aria-label="Open Archive AI Concierge"
       >
-        <span className="pulse-dot" />
-        <span>Ask SliKK AI</span>
-        <span>✨</span>
+        <span className="archive-chat-dot" />
+        <span>HOX AI</span>
+        <Sparkles size={14} />
       </button>
     );
   }
 
   return (
-    <div className="chat-window">
-      {/* Header */}
-      <div className="chat-header">
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <div className="brand-logo-tile" style={{ width: 28, height: 28, fontSize: 14 }}>S</div>
+    <div className="archive-chat-window" role="dialog" aria-label="Archive AI Concierge">
+      <div className="archive-chat-head">
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <span className="archive-chat-dot" />
           <div>
-            <div style={{ fontWeight: 800, fontSize: 13, letterSpacing: '-0.02em' }}>SliKK Concierge</div>
-            <div style={{ fontSize: 10, color: 'var(--slikk-amber)', fontWeight: 600 }}>● Online &amp; Grounded in Live Store</div>
+            <div style={{ fontFamily: 'var(--font-display)', fontSize: 12, fontWeight: 700, letterSpacing: '0.16em' }}>
+              HOX CONCIERGE
+            </div>
+            <div style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: 'var(--beige)', opacity: 0.75 }}>
+              LIVE CATALOG CURATION
+            </div>
           </div>
         </div>
         <button
+          type="button"
           onClick={() => setOpen(false)}
-          style={{ color: '#fff', fontSize: 16, padding: '4px 8px', borderRadius: 4 }}
+          style={{ color: 'var(--cream)', padding: 4 }}
           aria-label="Close Chat"
         >
-          ✕
+          <X size={16} />
         </button>
       </div>
 
-      {/* Message Scroller */}
-      <div className="chat-body-scroller">
+      <div className="archive-chat-body">
         {msgs.map((m, i) => (
-          <div key={i} style={{ display: 'flex', flexDirection: 'column', gap: 6, alignItems: m.role === 'user' ? 'flex-end' : 'flex-start' }}>
-            <div className={`chat-bubble ${m.role}`}>{m.content}</div>
+          <div
+            key={i}
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 8,
+              alignItems: m.role === 'user' ? 'flex-end' : 'flex-start',
+            }}
+          >
+            <div className={`chat-msg ${m.role}`}>{m.content}</div>
 
-            {/* Embedded Recommended Product Cards */}
             {m.products && m.products.length > 0 && (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 6, width: '90%', marginTop: 2 }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 6, width: '92%' }}>
                 {m.products.map(p => (
                   <Link
                     key={p._id}
-                    to={'/product/' + p._id}
+                    to={`/product/${p._id}`}
                     onClick={() => setOpen(false)}
                     style={{
                       display: 'flex',
                       gap: 10,
                       alignItems: 'center',
-                      background: '#fff',
-                      border: '1px solid var(--slikk-border-subtle)',
+                      background: 'rgba(255,255,255,0.04)',
+                      border: '1px solid var(--border-subtle)',
                       borderRadius: 10,
                       padding: 8,
-                      textDecoration: 'none',
-                      color: 'inherit',
-                      boxShadow: 'var(--shadow-sm)',
                     }}
                   >
                     <img
                       src={p.image}
-                      alt=""
-                      style={{ width: 44, height: 44, borderRadius: 6, objectFit: 'cover' }}
+                      alt={p.name}
+                      style={{ width: 44, height: 52, borderRadius: 6, objectFit: 'cover' }}
                     />
                     <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontSize: 12, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      <div
+                        style={{
+                          fontSize: 12,
+                          fontWeight: 600,
+                          color: 'var(--cream)',
+                          whiteSpace: 'nowrap',
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
+                        }}
+                      >
                         {p.name}
                       </div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11, marginTop: 2 }}>
-                        <b style={{ color: 'var(--slikk-black)' }}>{inr(p.price)}</b>
-                        <span style={{ color: 'var(--slikk-text-muted)' }}>⭐ {p.rating || 4.2}</span>
+                      <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--beige)', marginTop: 2 }}>
+                        {inr(p.price)} · ★ {p.rating || 4.2}
                       </div>
                     </div>
-                    <span style={{ fontSize: 12, color: 'var(--slikk-maroon)', fontWeight: 700 }}>View &rarr;</span>
+                    <ArrowUpRight size={14} style={{ color: 'var(--beige)' }} />
                   </Link>
                 ))}
               </div>
@@ -146,15 +163,25 @@ export default function Chat() {
           </div>
         ))}
 
-        {/* Suggestion Chips */}
         {msgs.length === 1 && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 4 }}>
-            <span style={{ fontSize: 11, color: 'var(--slikk-text-muted)', fontWeight: 600 }}>Try asking:</span>
+            <span style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: 'var(--text-muted)', letterSpacing: '0.12em' }}>
+              SUGGESTED PROMPTS
+            </span>
             {SUGGESTIONS.map(s => (
               <button
                 key={s}
-                className="chat-suggest-chip"
+                type="button"
                 onClick={() => send(s)}
+                style={{
+                  textAlign: 'left',
+                  padding: '9px 12px',
+                  borderRadius: 10,
+                  border: '1px solid var(--border-subtle)',
+                  background: 'rgba(255,255,255,0.02)',
+                  color: 'var(--beige)',
+                  fontSize: 12,
+                }}
               >
                 {s}
               </button>
@@ -163,35 +190,40 @@ export default function Chat() {
         )}
 
         {busy && (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: 'var(--slikk-text-muted)', fontSize: 12, padding: '4px 8px' }}>
-            <span>⚡ SliKK AI is curating recommendations...</span>
+          <div style={{ fontSize: 12, color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>
+            Curating pieces...
           </div>
         )}
-
         <div ref={endRef} />
       </div>
 
-      {/* Input Bar */}
-      <form className="chat-input-bar" onSubmit={e => { e.preventDefault(); send(); }}>
+      <form
+        onSubmit={e => {
+          e.preventDefault();
+          send();
+        }}
+        style={{
+          display: 'flex',
+          gap: 8,
+          padding: 12,
+          borderTop: '1px solid var(--border-subtle)',
+          background: 'var(--bg-void)',
+        }}
+      >
         <input
           value={input}
           onChange={e => setInput(e.target.value)}
-          placeholder="Ask about fits, products, budget or orders..."
-          style={{ fontSize: 12, borderRadius: 9999, padding: '8px 14px' }}
+          placeholder="Ask about pieces, budget, orders..."
+          style={{ borderRadius: 9999, padding: '9px 14px', fontSize: 12 }}
         />
         <button
           type="submit"
           disabled={busy || !input.trim()}
-          style={{
-            background: 'var(--slikk-black-pure)',
-            color: '#fff',
-            borderRadius: 9999,
-            padding: '8px 16px',
-            fontSize: 12,
-            fontWeight: 700,
-          }}
+          className="btn-luxury-primary"
+          style={{ padding: '0 14px', height: 38 }}
+          aria-label="Send Message"
         >
-          Send
+          <Send size={14} />
         </button>
       </form>
     </div>

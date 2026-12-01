@@ -4,4 +4,11 @@ import { BrowserRouter } from 'react-router-dom';
 import App from './App.jsx';
 import { StoreProvider } from './store.jsx';
 import './styles.css';
-createRoot(document.getElementById('root')).render(<BrowserRouter><StoreProvider><App /></StoreProvider></BrowserRouter>);
+
+createRoot(document.getElementById('root')).render(
+  <BrowserRouter basename={import.meta.env.BASE_URL}>
+    <StoreProvider>
+      <App />
+    </StoreProvider>
+  </BrowserRouter>
+);

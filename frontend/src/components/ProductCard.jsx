@@ -1,0 +1,72 @@
+import { Link } from 'react-router-dom';
+import { Heart, Eye } from 'lucide-react';
+import { inr, getProductDiscount } from '../api.js';
+import { useStore } from '../store.jsx';
+
+export default function ProductCard({ p }) {
+  const { add, toggleWishlist, isInWishlist, setBagOpen } = useStore();
+  const wishlisted = isInWishlist(p._id);
+  const { mrp, discountPercent } = getProductDiscount(p);
+
+  return (
+    <article className="archive-card">
+      <div className="archive-card-media">
+        <Link to={`/product/${p._id}`}>
+          <img src={p.image} alt={p.name} loading="lazy" />
+        </Link>
+
+        <span className="card-floating-tag">
+          {p.stock > 0 ? (p.stock < 5 ? `Only ${p.stock} Left` : p.category) : 'Sold Out'}
+        </span>
+
+        <button
+          type="button"
+          className={`card-wishlist-btn ${wishlisted ? 'saved' : ''}`}
+          onClick={e => {
+            e.preventDefault();
+            toggleWishlist(p);
+          }}
+          aria-label={wishlisted ? 'Remove from saved pieces' : 'Save piece'}
+          title={wishlisted ? 'Saved' : 'Save piece'}
+        >
+          <Heart size={15} fill={wishlisted ? 'currentColor' : 'none'} />
+        </button>
+
+        <Link to={`/product/${p._id}`} className="card-quick-inspect">
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+            <Eye size={13} /> View Product
+          </span>
+        </Link>
+      </div>
+
+      <div className="archive-card-body">
+        <div className="archive-card-cat">
+          {p.category || 'ARCHIVE'} · ★ {p.rating || 4.3}
+        </div>
+        <Link to={`/product/${p._id}`}>
+          <h3 className="archive-card-title" title={p.name}>
+            {p.name}
+          </h3>
+        </Link>
+
+        <div className="archive-card-pricing">
+          <span className="price-current">{inr(p.price)}</span>
+          {mrp > p.price && <span className="price-mrp">{inr(mrp)}</span>}
+          {discountPercent > 0 && <span className="price-off">-{discountPercent}%</span>}
+        </div>
+
+        <button
+          type="button"
+          className="archive-add-btn"
+          disabled={!p.stock}
+          onClick={() => {
+            add(p, 1);
+            setBagOpen(true);
+          }}
+        >
+          {p.stock ? '+ Add to Bag' : 'Sold Out'}
+        </button>
+      </div>
+    </article>
+  );
+}

@@ -1,43 +1,319 @@
 require('dotenv').config();
-const mongoose = require('mongoose'), bcrypt = require('bcryptjs'); const { User, Product } = require('./models');
-const img = s => `https://picsum.photos/seed/${encodeURIComponent(s)}/500/380`;
-const P = (name, category, price, rating, stock, description, tags) => ({ name, category, price, rating, stock, description, tags, image: img(name) });
-const products = [
-  P('Redmi Note 13 (6GB/128GB)', 'Phones', 16999, 4.3, 40, '6.67" AMOLED display, 108MP camera, 5000mAh battery. Great budget all-rounder.', ['smartphone', 'budget', 'camera']),
-  P('Realme Narzo 70 5G', 'Phones', 14999, 4.1, 35, '5G phone with 120Hz display, fast charging and smooth gaming.', ['smartphone', '5g', 'gaming', 'budget']),
-  P('Samsung Galaxy M35 5G', 'Phones', 19499, 4.4, 25, 'Super AMOLED screen, 6000mAh battery, reliable performance under 20k.', ['smartphone', 'battery', 'samsung']),
-  P('Poco X6 Pro 5G', 'Phones', 26999, 4.5, 20, 'Flagship-class processor for gaming with 120Hz AMOLED display.', ['smartphone', 'gaming', 'performance']),
-  P('iPhone 15 (128GB)', 'Phones', 69999, 4.7, 12, 'Dynamic Island, 48MP camera, A16 Bionic chip.', ['smartphone', 'apple', 'premium', 'camera']),
-  P('OnePlus 12R', 'Phones', 39999, 4.6, 18, 'Snapdragon 8 Gen 2, 100W charging, 6.78" 120Hz display.', ['smartphone', 'performance', 'fast charging']),
-  P('Lenovo IdeaPad Slim 3 (i3, 8GB, 512GB)', 'Laptops', 34990, 4.2, 22, 'Lightweight everyday laptop, ideal for students and online classes.', ['laptop', 'students', 'budget', 'study']),
-  P('HP 15s (Ryzen 5, 16GB, 512GB)', 'Laptops', 47990, 4.4, 15, 'Powerful for coding, assignments and multitasking. Suitable for students and engineering.', ['laptop', 'students', 'coding', 'engineering']),
-  P('ASUS Vivobook 15 (i5, 16GB, 512GB)', 'Laptops', 52990, 4.4, 14, 'Slim design with a fast i5 processor. Great for students and professionals.', ['laptop', 'students', 'office']),
-  P('MacBook Air M2 (8GB/256GB)', 'Laptops', 94990, 4.8, 8, 'Fanless Apple M2 chip, all-day battery, stunning display.', ['laptop', 'apple', 'premium', 'professional']),
-  P('Acer Nitro V Gaming (i5, RTX 3050)', 'Laptops', 66990, 4.3, 10, 'Dedicated RTX graphics for gaming and video editing.', ['laptop', 'gaming', 'graphics']),
-  P('boAt Rockerz 450 Headphones', 'Headphones', 1499, 4.1, 80, 'Wireless over-ear headphones with 15-hour playback.', ['headphones', 'bluetooth', 'budget']),
-  P('Sony WH-CH520 Wireless', 'Headphones', 4490, 4.4, 30, 'Lightweight on-ear headphones, 50-hour battery life.', ['headphones', 'bluetooth', 'battery']),
-  P('Sony WH-1000XM5', 'Headphones', 26990, 4.8, 9, 'Industry-leading noise cancellation and premium sound.', ['headphones', 'noise cancelling', 'premium']),
-  P('boAt Airdopes 141 Earbuds', 'Headphones', 1299, 4.0, 100, 'True wireless earbuds with 42-hour total playback.', ['earbuds', 'bluetooth', 'budget']),
-  P('OnePlus Buds Z2', 'Headphones', 4999, 4.3, 28, 'ANC earbuds with deep bass and IP55 water resistance.', ['earbuds', 'noise cancelling', 'bluetooth']),
-  P('Noise ColorFit Pro 4', 'Watches', 2999, 4.1, 50, 'Smartwatch with Bluetooth calling, AMOLED display and health tracking.', ['smartwatch', 'fitness', 'budget']),
-  P('Fastrack Reflex Vox 3', 'Watches', 1999, 3.9, 45, 'Fitness band-style smartwatch with SpO2 and heart-rate monitor.', ['smartwatch', 'fitness', 'budget']),
-  P('Apple Watch SE (2nd Gen)', 'Watches', 29900, 4.7, 11, 'Fitness tracking, crash detection and seamless iPhone integration.', ['smartwatch', 'apple', 'premium']),
-  P('Samsung 25W Fast Charger', 'Accessories', 1299, 4.3, 70, 'USB-C fast charger for Samsung and most Android phones.', ['charger', 'usb-c', 'fast charging']),
-  P('Portronics 20000mAh Power Bank', 'Accessories', 1899, 4.2, 60, 'High-capacity power bank with dual output and fast charging.', ['power bank', 'battery', 'travel']),
-  P('Logitech M331 Silent Mouse', 'Accessories', 999, 4.4, 55, 'Wireless mouse with silent clicks. Great for students and office work.', ['mouse', 'students', 'office']),
-  P('Wildcraft 35L Laptop Backpack', 'Accessories', 1799, 4.3, 40, 'Water-resistant backpack with padded 15.6" laptop compartment. Ideal for students.', ['backpack', 'students', 'laptop bag', 'travel']),
-  P('SanDisk 128GB Pen Drive', 'Accessories', 799, 4.5, 90, 'USB 3.0 flash drive with fast transfer speeds.', ['storage', 'pendrive', 'students']),
+const mongoose = require('mongoose');
+const bcrypt = require('bcryptjs');
+const { User, Product } = require('./models');
+
+const DEFAULT_VARIANTS = [
+  { variantId: 'Obsidian', name: 'Obsidian', colorHex: '#141414' },
+  { variantId: 'Warm Umber', name: 'Warm Umber', colorHex: '#78543B' },
+  { variantId: 'Raw Cream', name: 'Raw Cream', colorHex: '#F3EDE3' },
+  { variantId: 'Sandstone', name: 'Sandstone', colorHex: '#D6C5AE' },
 ];
+
+const P = (name, sku, category, price, rating, stock, description, tags, image) => ({
+  name,
+  sku,
+  brand: 'THE HOX',
+  category,
+  price,
+  rating,
+  stock,
+  description,
+  tags,
+  image,
+  variants: DEFAULT_VARIANTS,
+});
+
+const products = [
+  P(
+    'HOX Atelier Wool Trench Coat',
+    'HOX-OUT-001',
+    'Outerwear',
+    8990,
+    4.8,
+    18,
+    'Double-breasted brushed Italian wool-blend trench with storm flap, structured shoulders, and horn buttons.',
+    ['trench', 'wool', 'outerwear', 'coat', 'winter'],
+    'https://images.unsplash.com/photo-1539533018447-63fcce2678e3?auto=format&fit=crop&w=700&q=80'
+  ),
+  P(
+    'Cropped Distressed Leather Moto Jacket',
+    'HOX-OUT-002',
+    'Outerwear',
+    11490,
+    4.9,
+    12,
+    'Full-grain washed lambskin biker jacket with matte gunmetal zippers and quilted satin lining.',
+    ['leather', 'jacket', 'biker', 'outerwear'],
+    'https://images.unsplash.com/photo-1551028719-00167b16eac5?auto=format&fit=crop&w=700&q=80'
+  ),
+  P(
+    'Structured Twill Field Jacket',
+    'HOX-OUT-003',
+    'Outerwear',
+    5490,
+    4.6,
+    24,
+    'Heavyweight 420gsm cotton twill utility jacket with concealed snap placket and bellows chest pockets.',
+    ['jacket', 'utility', 'cotton', 'outerwear'],
+    'https://images.unsplash.com/photo-1591047139829-d91aecb6caea?auto=format&fit=crop&w=700&q=80'
+  ),
+  P(
+    'Tailored Double-Breasted Blazer',
+    'HOX-OUT-004',
+    'Outerwear',
+    7290,
+    4.7,
+    15,
+    'Architectural boxy-fit blazer cut from breathable tropical wool with peaked lapels and welt pockets.',
+    ['blazer', 'tailored', 'formal', 'outerwear'],
+    'https://images.unsplash.com/photo-1594938298603-c8148c4dae35?auto=format&fit=crop&w=700&q=80'
+  ),
+  P(
+    '520GSM Heavyweight Boxy Hoodie',
+    'HOX-HOD-005',
+    'Hoodies',
+    3490,
+    4.8,
+    38,
+    'Drop-shoulder French terry hoodie garment-dyed in deep studio charcoal with double-layered hood.',
+    ['hoodie', 'streetwear', 'heavyweight', 'oversized'],
+    'https://images.unsplash.com/photo-1556821840-3a63f95609a7?auto=format&fit=crop&w=700&q=80'
+  ),
+  P(
+    'Washed Raw-Hem Archive Hoodie',
+    'HOX-HOD-006',
+    'Hoodies',
+    3290,
+    4.5,
+    32,
+    'Sun-faded enzyme-washed pullover hoodie featuring raw edge cuffs and structured kangaroo pocket.',
+    ['hoodie', 'washed', 'pullover', 'streetwear'],
+    'https://images.unsplash.com/photo-1578632292335-df3abbb0d586?auto=format&fit=crop&w=700&q=80'
+  ),
+  P(
+    'Minimal Ribbed Knit Pullover',
+    'HOX-HOD-007',
+    'Hoodies',
+    4190,
+    4.6,
+    25,
+    'Fine-gauge merino-cotton fisherman rib crewneck sweater with raglan sleeve construction.',
+    ['knitwear', 'sweater', 'minimal', 'winter'],
+    'https://images.unsplash.com/photo-1576566588028-4147f3842f27?auto=format&fit=crop&w=700&q=80'
+  ),
+  P(
+    'Brushed Fleece Zip Sweatshirt',
+    'HOX-HOD-008',
+    'Hoodies',
+    3790,
+    4.4,
+    29,
+    'Half-zip mock-neck fleece sweatshirt finished with tonal matte hardware and ribbed waist.',
+    ['sweatshirt', 'fleece', 'zip', 'streetwear'],
+    'https://images.unsplash.com/photo-1620799140408-edc6dcb6d633?auto=format&fit=crop&w=700&q=80'
+  ),
+  P(
+    'Crisp Poplin Architectural Shirt',
+    'HOX-SHT-009',
+    'Shirts',
+    2890,
+    4.6,
+    42,
+    'High-density organic cotton poplin button-down with elongated cuffs and hidden mother-of-pearl buttons.',
+    ['shirt', 'poplin', 'minimal', 'cotton'],
+    'https://images.unsplash.com/photo-1596755094514-f87e34085b2c?auto=format&fit=crop&w=700&q=80'
+  ),
+  P(
+    'Relaxed Linen Atelier Overshirt',
+    'HOX-SHT-010',
+    'Shirts',
+    3390,
+    4.5,
+    30,
+    'Breathable Belgian flax linen overshirt cut for effortless layering across warm and transitional seasons.',
+    ['shirt', 'linen', 'overshirt', 'summer'],
+    'https://images.unsplash.com/photo-1434389677669-e08b4cac3105?auto=format&fit=crop&w=700&q=80'
+  ),
+  P(
+    'Satin Drape Camp-Collar Shirt',
+    'HOX-SHT-011',
+    'Shirts',
+    3190,
+    4.7,
+    22,
+    'Fluid matte-satin camp-collar shirt with relaxed drape and clean straight hem.',
+    ['shirt', 'satin', 'camp collar', 'evening'],
+    'https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=700&q=80'
+  ),
+  P(
+    'Monochrome Runway Silk Blouse',
+    'HOX-SHT-012',
+    'Shirts',
+    4490,
+    4.8,
+    16,
+    'Tailored crepe-de-chine shirt with pleated back yoke and sculptural collar line.',
+    ['shirt', 'silk', 'runway', 'luxury'],
+    'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=700&q=80'
+  ),
+  P(
+    '300GSM Studio Boxy Tee',
+    'HOX-TEE-013',
+    'T-Shirts',
+    1690,
+    4.7,
+    65,
+    'Combed Japanese-jersey heavyweight t-shirt with thick 1.2-inch collar rib and relaxed boxy silhouette.',
+    ['t-shirt', 'tee', 'heavyweight', 'basics'],
+    'https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?auto=format&fit=crop&w=700&q=80'
+  ),
+  P(
+    'Vintage Washed Graphite Tee',
+    'HOX-TEE-014',
+    'T-Shirts',
+    1890,
+    4.5,
+    54,
+    'Pigment-dyed cotton jersey tee with soft vintage handfeel and dropped shoulder seams.',
+    ['t-shirt', 'vintage', 'graphite', 'streetwear'],
+    'https://images.unsplash.com/photo-1583743814966-8936f5b7be1a?auto=format&fit=crop&w=700&q=80'
+  ),
+  P(
+    'Atelier Essential Multipack Tees',
+    'HOX-TEE-015',
+    'T-Shirts',
+    2490,
+    4.6,
+    48,
+    'Curated monochrome capsule tee engineered with pre-shrunk organic cotton and double-needle hem.',
+    ['t-shirt', 'capsule', 'cotton', 'minimal'],
+    'https://images.unsplash.com/photo-1523381210434-271e8be1f52b?auto=format&fit=crop&w=700&q=80'
+  ),
+  P(
+    'Obsidian Longline Street Tee',
+    'HOX-TEE-016',
+    'T-Shirts',
+    1990,
+    4.4,
+    40,
+    'Slightly elongated hem silhouette in breathable Supima cotton jersey.',
+    ['t-shirt', 'obsidian', 'supima', 'streetwear'],
+    'https://images.unsplash.com/photo-1618354691373-d851c5c3a990?auto=format&fit=crop&w=700&q=80'
+  ),
+  P(
+    'Selvedge Wide-Leg Denim',
+    'HOX-DNM-017',
+    'Denim & Trousers',
+    4590,
+    4.8,
+    28,
+    '14oz raw Japanese selvedge denim cut in a clean wide-leg drape with antique copper rivets.',
+    ['denim', 'jeans', 'wide-leg', 'selvedge'],
+    'https://images.unsplash.com/photo-1542272604-787c3835535d?auto=format&fit=crop&w=700&q=80'
+  ),
+  P(
+    'Pleated Wool Tailored Trousers',
+    'HOX-DNM-018',
+    'Denim & Trousers',
+    4890,
+    4.7,
+    24,
+    'Double-pleated high-rise tailored trousers with crisp central crease and horn waist tab.',
+    ['trousers', 'pleated', 'tailored', 'formal'],
+    'https://images.unsplash.com/photo-1509631179647-0177331693ae?auto=format&fit=crop&w=700&q=80'
+  ),
+  P(
+    'Editorial Capsule Co-Ord Set',
+    'HOX-DNM-019',
+    'Denim & Trousers',
+    6490,
+    4.6,
+    19,
+    'Matched contemporary silhouette tailored for effortless day-to-evening styling.',
+    ['co-ord', 'set', 'editorial', 'fashion'],
+    'https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=700&q=80'
+  ),
+  P(
+    'Minimalist Everyday Wardrobe Edit',
+    'HOX-DNM-020',
+    'Denim & Trousers',
+    3990,
+    4.5,
+    33,
+    'Relaxed straight-cut cotton-twill trousers with tonal drawcord waist and deep welt pockets.',
+    ['trousers', 'twill', 'minimal', 'casual'],
+    'https://images.unsplash.com/photo-1562157873-818bc0726f68?auto=format&fit=crop&w=700&q=80'
+  ),
+  P(
+    'Sculpted Leather Crossbody Bag',
+    'HOX-ACC-021',
+    'Accessories',
+    5290,
+    4.8,
+    20,
+    'Architectural vegetable-tanned calfskin crossbody bag with brushed brass clasp and suede lining.',
+    ['bag', 'leather', 'crossbody', 'accessories'],
+    'https://images.unsplash.com/photo-1548036328-c9fa89d128fa?auto=format&fit=crop&w=700&q=80'
+  ),
+  P(
+    'Low-Top Atelier Leather Sneakers',
+    'HOX-ACC-022',
+    'Accessories',
+    6890,
+    4.7,
+    26,
+    'Hand-lasted Italian nappa leather court sneakers with tonal Margom cupsole and waxed cotton laces.',
+    ['sneakers', 'footwear', 'leather', 'shoes'],
+    'https://images.unsplash.com/photo-1549298916-b41d501d3772?auto=format&fit=crop&w=700&q=80'
+  ),
+  P(
+    'Curated Capsule Rack Look',
+    'HOX-ACC-023',
+    'Accessories',
+    2990,
+    4.5,
+    35,
+    'Lightweight merino-cashmere blend scarf and layering wrap designed in warm neutral tones.',
+    ['scarf', 'cashmere', 'accessories', 'neutral'],
+    'https://images.unsplash.com/photo-1544441893-675973e31985?auto=format&fit=crop&w=700&q=80'
+  ),
+  P(
+    'HOX Heritage Garment Tote',
+    'HOX-ACC-024',
+    'Accessories',
+    3590,
+    4.6,
+    30,
+    'Heavy waxed canvas & leather-trimmed oversized studio tote built for daily carry.',
+    ['tote', 'bag', 'canvas', 'accessories'],
+    'https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=700&q=80'
+  ),
+];
+
 async function seedData(reset = false) {
   if (reset) await Product.deleteMany({});
   if (reset || (await Product.countDocuments()) === 0) await Product.insertMany(products);
-  if (!(await User.findOne({ email: 'admin@shop.com' })))
-    await User.create({ name: 'Admin', email: 'admin@shop.com', password: await bcrypt.hash('admin123', 10), role: 'admin' });
+  if (!(await User.findOne({ email: 'admin@shop.com' }))) {
+    await User.create({
+      name: 'Admin',
+      email: 'admin@shop.com',
+      password: await bcrypt.hash('admin123', 10),
+      role: 'admin',
+    });
+  }
   return products.length;
 }
+
 module.exports = { seedData };
-if (require.main === module) (async () => {
-  await mongoose.connect(process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/ecom_ai');
-  console.log(`Seeded ${await seedData(true)} products. Admin login: admin@shop.com / admin123`);
-  process.exit(0);
-})().catch(e => { console.error('Seed failed:', e.message); process.exit(1); });
+
+if (require.main === module) {
+  (async () => {
+    await mongoose.connect(process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/ecom_ai');
+    console.log(`Seeded ${await seedData(true)} clothing products. Admin login: admin@shop.com / admin123`);
+    process.exit(0);
+  })().catch(e => {
+    console.error('Seed failed:', e.message);
+    process.exit(1);
+  });
+}

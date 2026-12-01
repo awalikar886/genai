@@ -1,40 +1,95 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
+import {
+  Heart,
+  Minus,
+  Plus,
+  ChevronDown,
+  ChevronUp,
+  Truck,
+  ShieldCheck,
+  RefreshCw,
+  ShoppingBag,
+  ArrowLeft,
+  RotateCw,
+  Image as ImageIcon,
+  Film,
+} from 'lucide-react';
 import { api, inr, getProductDiscount } from '../api.js';
-import { useStore } from '../store.jsx';
-import { Card } from './Shop.jsx';
-
-const SIZES = ['S', 'M', 'L', 'XL', 'XXL'];
+import { useStore, ARCHIVE_SIZES, ARCHIVE_COLORS } from '../store.jsx';
+import Product360Viewer from '../components/Product360Viewer.jsx';
+import ProductCard from '../components/ProductCard.jsx';
 
 export default function Product() {
   const { id } = useParams();
   const nav = useNavigate();
-  const { add, toggleWishlist, isInWishlist } = useStore();
+  const { add, toggleWishlist, isInWishlist, setBagOpen } = useStore();
 
   const [d, setD] = useState(null);
+  const [mediaSets, setMediaSets] = useState([]);
   const [err, setErr] = useState('');
   const [qty, setQty] = useState(1);
   const [selectedSize, setSelectedSize] = useState('M');
-  const [activeTab, setActiveTab] = useState('specs');
-  const [activeImgIndex, setActiveImgIndex] = useState(0);
+  const [selectedColor, setSelectedColor] = useState(ARCHIVE_COLORS[0]);
+  const [activeMediaTab, setActiveMediaTab] = useState('auto'); // '360' | 'front' | 'back' | 'side' | 'gallery' | 'video'
+  const [galleryIdx, setGalleryIdx] = useState(0);
+  const [openAccordion, setOpenAccordion] = useState('details');
 
   useEffect(() => {
     setD(null);
+    setMediaSets([]);
     setQty(1);
-    setActiveImgIndex(0);
+    setActiveMediaTab('auto');
+    setGalleryIdx(0);
     window.scrollTo({ top: 0, behavior: 'smooth' });
-    api('/products/' + id)
-      .then(setD)
+
+    Promise.all([
+      api('/products/' + id),
+      api('/products/' + id + '/media').catch(() => ({ media: [] })),
+    ])
+      .then(([prodRes, mediaRes]) => {
+        setD(prodRes);
+        const sets = mediaRes?.media || [];
+        setMediaSets(sets);
+        const firstColor = prodRes?.product?.variants?.[0]
+          ? { name: prodRes.product.variants[0].name, hex: prodRes.product.variants[0].colorHex || '#141414' }
+          : ARCHIVE_COLORS[0];
+        setSelectedColor(firstColor);
+      })
       .catch(e => setErr(e.message));
   }, [id]);
 
+  // Select variant-specific 360° media if available, otherwise fall back to default 360° media
+  const active360Media = useMemo(() => {
+    const validSets = mediaSets.filter(m => m.mediaType === '360_spin' && m.frames?.length > 0);
+    if (!validSets.length) return null;
+    const match = validSets.find(
+      m => m.variantId?.toLowerCase() === selectedColor?.name?.toLowerCase()
+    );
+    return match || validSets.find(m => m.variantId === 'default') || validSets[0];
+  }, [mediaSets, selectedColor]);
+
+  const activeVideoMedia = useMemo(
+    () => mediaSets.find(m => Boolean(m.videoUrl)),
+    [mediaSets]
+  );
+
+  // Resolve active tab automatically based on whether 360° photography exists
+  const resolvedTab = useMemo(() => {
+    if (activeMediaTab !== 'auto') {
+      if (activeMediaTab === '360' && !active360Media) return 'front';
+      return activeMediaTab;
+    }
+    return active360Media ? '360' : 'front';
+  }, [activeMediaTab, active360Media]);
+
   if (err) {
     return (
-      <div style={{ textAlign: 'center', padding: '60px 20px' }}>
-        <h3 style={{ color: 'var(--slikk-maroon)' }}>Unable to load product</h3>
-        <p className="muted">{err}</p>
-        <Link to="/" className="hero-btn" style={{ margin: '14px auto 0' }}>
-          &larr; Back to Shop
+      <div className="page-shell" style={{ textAlign: 'center', paddingTop: 140 }}>
+        <h2 style={{ fontFamily: 'var(--font-editorial)', fontSize: 34 }}>Piece Unavailable</h2>
+        <p style={{ color: 'var(--text-muted)', marginBottom: 24 }}>{err}</p>
+        <Link to="/" className="btn-luxury-primary">
+          Return to Showroom
         </Link>
       </div>
     );
@@ -42,9 +97,9 @@ export default function Product() {
 
   if (!d) {
     return (
-      <div style={{ textAlign: 'center', padding: '80px 20px' }}>
-        <div style={{ fontSize: 32, marginBottom: 12 }}>⚡</div>
-        <p style={{ fontWeight: 600 }}>Loading product details...</p>
+      <div className="page-shell" style={{ textAlign: 'center', paddingTop: 150 }}>
+        <div className="editorial-eyebrow">Preparing Product Studio...</div>
+        <p style={{ color: 'var(--text-muted)' }}>Loading product media &amp; specifications</p>
       </div>
     );
   }
@@ -52,242 +107,429 @@ export default function Product() {
   const { product: p, related = [] } = d;
   const wishlisted = isInWishlist(p._id);
   const { mrp, discountPercent } = getProductDiscount(p);
-  const couponDiscount = Math.round(p.price * 0.1);
-  const couponPrice = p.price - couponDiscount;
+  const couponPrice = Math.round(p.price * 0.9);
 
-  // Mock multi-angle thumbnail list using seed variations
-  const galleryImages = [
-    p.image,
-    `https://picsum.photos/seed/${encodeURIComponent(p.name + '-alt1')}/600/800`,
-    `https://picsum.photos/seed/${encodeURIComponent(p.name + '-alt2')}/600/800`,
-  ];
+  const colorOptions = p.variants?.length
+    ? p.variants.map(v => ({ name: v.name || v.variantId, hex: v.colorHex || '#141414' }))
+    : ARCHIVE_COLORS;
+
+  // Derive Front / Side / Back views from published 360° frames when available, else use product image
+  const frames = active360Media?.frames || [];
+  const frontUrl = frames[0]?.url || p.image;
+  const sideUrl = frames[Math.floor(frames.length * 0.25)]?.url || p.image;
+  const backUrl = frames[Math.floor(frames.length * 0.5)]?.url || p.image;
+
+  const galleryImages = [...new Set([frontUrl, sideUrl, backUrl].filter(Boolean))];
+
+  const angleViewMap = {
+    front: frontUrl,
+    side: sideUrl,
+    back: backUrl,
+    gallery: galleryImages[galleryIdx] || frontUrl,
+  };
+
+  const handleAddToBag = () => {
+    add(p, qty, { size: selectedSize, color: selectedColor.name });
+    setBagOpen(true);
+  };
 
   const handleBuyNow = () => {
-    add(p, qty);
-    nav('/cart');
+    add(p, qty, { size: selectedSize, color: selectedColor.name });
+    nav('/checkout');
   };
 
   return (
-    <>
-      {/* Breadcrumb Navigation */}
-      <nav style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: 'var(--slikk-text-muted)', margin: '14px 0 20px' }}>
-        <Link to="/" style={{ textDecoration: 'underline' }}>Home</Link>
+    <div className="page-shell">
+      {/* Breadcrumb */}
+      <nav
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: 10,
+          fontFamily: 'var(--font-mono)',
+          fontSize: 11,
+          letterSpacing: '0.12em',
+          textTransform: 'uppercase',
+          color: 'var(--text-muted)',
+          marginBottom: 24,
+          flexWrap: 'wrap',
+        }}
+      >
+        <Link to="/" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: 'var(--beige)' }}>
+          <ArrowLeft size={13} /> Showroom
+        </Link>
         <span>/</span>
-        <Link to={`/?category=${encodeURIComponent(p.category)}`} style={{ textDecoration: 'underline' }}>{p.category}</Link>
+        <Link to={`/collection?category=${encodeURIComponent(p.category)}`} style={{ color: 'var(--beige)' }}>
+          {p.category}
+        </Link>
         <span>/</span>
-        <span style={{ color: 'var(--slikk-text-primary)', fontWeight: 600 }}>{p.name}</span>
+        <span style={{ color: 'var(--cream)' }}>{p.name}</span>
       </nav>
 
-      {/* Main PDP Grid */}
-      <div className="pdp-container">
-        {/* Gallery Column */}
-        <div className="pdp-gallery">
-          <div style={{ position: 'relative' }}>
-            <img
-              src={galleryImages[activeImgIndex] || p.image}
-              alt={p.name}
-              className="pdp-main-image"
-            />
-            {/* Slikk Badge Overlays */}
-            <span className="badge-try-buy" style={{ fontSize: 11, padding: '6px 14px' }}>
-              ⚡ Try &amp; Buy Available
-            </span>
+      {/* Split-Screen Product Media + Information */}
+      <div className="pdp-showroom-grid">
+        {/* LEFT COLUMN: Universal 360° Product Viewer & Angle Views */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          {/* Media Navigation Tabs */}
+          <div className="archive-chip-row" role="tablist" aria-label="Product Media Views">
+            {active360Media && (
+              <button
+                type="button"
+                role="tab"
+                aria-selected={resolvedTab === '360'}
+                className={`archive-chip ${resolvedTab === '360' ? 'active' : ''}`}
+                onClick={() => setActiveMediaTab('360')}
+                style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
+              >
+                <RotateCw size={13} /> 360° View ({active360Media.frameCount}f)
+              </button>
+            )}
+
             <button
-              className="btn-wishlist"
-              onClick={() => toggleWishlist(p)}
-              style={{ width: 40, height: 40, fontSize: 20 }}
-              title={wishlisted ? 'Saved' : 'Save to wishlist'}
+              type="button"
+              role="tab"
+              aria-selected={resolvedTab === 'front'}
+              className={`archive-chip ${resolvedTab === 'front' ? 'active' : ''}`}
+              onClick={() => setActiveMediaTab('front')}
             >
-              {wishlisted ? '❤️' : '🤍'}
+              Front View
             </button>
-          </div>
 
-          {/* Thumbnails Row */}
-          <div className="pdp-thumbnails">
-            {galleryImages.map((imgUrl, i) => (
-              <img
-                key={i}
-                src={imgUrl}
-                alt=""
-                className={`pdp-thumb ${activeImgIndex === i ? 'active' : ''}`}
-                onClick={() => setActiveImgIndex(i)}
-              />
-            ))}
-          </div>
-        </div>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={resolvedTab === 'side'}
+              className={`archive-chip ${resolvedTab === 'side' ? 'active' : ''}`}
+              onClick={() => setActiveMediaTab('side')}
+            >
+              Side View
+            </button>
 
-        {/* Product Info Column */}
-        <div className="pdp-info">
-          <div>
-            <div className="pdp-brand-header">{p.category} • SLIKK CURATED</div>
-            <h1 className="pdp-title">{p.name}</h1>
-          </div>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={resolvedTab === 'back'}
+              className={`archive-chip ${resolvedTab === 'back' ? 'active' : ''}`}
+              onClick={() => setActiveMediaTab('back')}
+            >
+              Back View
+            </button>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <div className="pdp-rating-badge">
-              <span>⭐ {p.rating || 4.4}</span>
-              <span style={{ color: 'var(--slikk-text-muted)' }}>| 124 verified reviews</span>
-            </div>
-            <span style={{ fontSize: 12, color: p.stock > 0 ? 'var(--slikk-green)' : '#ef4444', fontWeight: 700 }}>
-              {p.stock > 0 ? `● In Stock (${p.stock} available)` : '● Currently Out of Stock'}
-            </span>
-          </div>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={resolvedTab === 'gallery'}
+              className={`archive-chip ${resolvedTab === 'gallery' ? 'active' : ''}`}
+              onClick={() => setActiveMediaTab('gallery')}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
+            >
+              <ImageIcon size={13} /> Gallery
+            </button>
 
-          {/* Pricing Row */}
-          <div className="pdp-price-wrap">
-            <span className="pdp-price">{inr(p.price)}</span>
-            {mrp > p.price && <span className="pdp-mrp">{inr(mrp)}</span>}
-            {discountPercent > 0 && (
-              <span className="pdp-discount-pill">{discountPercent}% OFF</span>
+            {activeVideoMedia && (
+              <button
+                type="button"
+                role="tab"
+                aria-selected={resolvedTab === 'video'}
+                className={`archive-chip ${resolvedTab === 'video' ? 'active' : ''}`}
+                onClick={() => setActiveMediaTab('video')}
+                style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
+              >
+                <Film size={13} /> Video
+              </button>
             )}
           </div>
 
-          {/* Coupon Callout Banner */}
-          <div className="pdp-coupon-callout">
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <span>🎟️</span>
-              <span>Get this at <b>{inr(couponPrice)}</b> with coupon <b>WELCOME10</b></span>
+          {/* Active Viewer Content */}
+          {resolvedTab === '360' && active360Media ? (
+            <Product360Viewer
+              frames={active360Media.frames}
+              direction={active360Media.config?.rotationDirection || 'cw'}
+              startFrame={active360Media.config?.startFrame || 0}
+              background={active360Media.config?.background || 'transparent'}
+              productName={p.name}
+              fallbackImage={p.image}
+            />
+          ) : resolvedTab === 'video' && activeVideoMedia ? (
+            <div className="pdp-viewer-stage">
+              <video
+                src={activeVideoMedia.videoUrl}
+                controls
+                playsInline
+                style={{ width: '100%', maxHeight: 560, background: '#080808' }}
+              />
             </div>
-            <span style={{ fontSize: 11, textDecoration: 'underline', cursor: 'pointer' }}>Apply in Bag &gt;</span>
+          ) : (
+            <div className="pdp-viewer-stage">
+              <div
+                className="pdp-canvas-box"
+                style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24, cursor: 'default' }}
+              >
+                <img
+                  src={angleViewMap[resolvedTab] || p.image}
+                  alt={`${p.name} ${resolvedTab}`}
+                  style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain', borderRadius: 12 }}
+                />
+              </div>
+
+              <div className="pdp-gallery-strip">
+                {galleryImages.map((src, idx) => (
+                  <button
+                    key={idx}
+                    type="button"
+                    className={`pdp-strip-thumb ${resolvedTab === 'gallery' && galleryIdx === idx ? 'active' : ''}`}
+                    onClick={() => {
+                      setGalleryIdx(idx);
+                      setActiveMediaTab('gallery');
+                    }}
+                  >
+                    <img src={src} alt="" />
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* RIGHT COLUMN: Product Information Panel */}
+        <div className="pdp-panel">
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12 }}>
+            <div>
+              <span className="editorial-eyebrow" style={{ marginBottom: 4 }}>
+                {p.brand || 'THE HOX'} · {p.category} {p.sku ? `· ${p.sku}` : ''}
+              </span>
+              <h1 className="pdp-title-lg">{p.name}</h1>
+            </div>
+
+            <button
+              type="button"
+              className="glass-pill-btn glass-icon-btn"
+              onClick={() => toggleWishlist(p)}
+              aria-label={wishlisted ? 'Remove from wishlist' : 'Save to wishlist'}
+              style={{
+                background: wishlisted ? 'var(--cream)' : undefined,
+                color: wishlisted ? 'var(--bg-void)' : undefined,
+              }}
+            >
+              <Heart size={16} fill={wishlisted ? 'currentColor' : 'none'} />
+            </button>
           </div>
 
-          {/* Size Selector */}
-          <div className="pdp-size-section">
-            <div className="size-heading-row">
-              <span>SELECT SIZE: <b>{selectedSize}</b></span>
-              <span style={{ color: 'var(--slikk-blue-link)', cursor: 'pointer' }}>Size Guide</span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 14, fontFamily: 'var(--font-mono)', fontSize: 12, flexWrap: 'wrap' }}>
+            <span style={{ color: 'var(--beige)' }}>★ {p.rating || 4.4} / 5.0</span>
+            <span style={{ color: 'var(--border-strong)' }}>|</span>
+            <span style={{ color: p.stock > 0 ? 'var(--success)' : '#f87171' }}>
+              {p.stock > 0 ? `IN STOCK (${p.stock} AVAILABLE)` : 'SOLD OUT'}
+            </span>
+            {active360Media && (
+              <>
+                <span style={{ color: 'var(--border-strong)' }}>|</span>
+                <span style={{ color: 'var(--cream)' }}>360° VERIFIED</span>
+              </>
+            )}
+          </div>
+
+          {/* Price & Discount */}
+          <div>
+            <div className="pdp-price-row">
+              <span className="pdp-price-lg">{inr(p.price)}</span>
+              {mrp > p.price && (
+                <span className="price-mrp" style={{ fontSize: 16 }}>
+                  {inr(mrp)}
+                </span>
+              )}
+              {discountPercent > 0 && <span className="pdp-discount-tag">{discountPercent}% OFF</span>}
             </div>
-            <div className="size-pills-wrap">
-              {SIZES.map(s => {
-                const isSelected = selectedSize === s;
+            <div
+              style={{
+                marginTop: 10,
+                padding: '10px 14px',
+                borderRadius: 10,
+                background: 'rgba(120, 84, 59, 0.16)',
+                border: '1px solid rgba(214, 197, 174, 0.22)',
+                fontSize: 12,
+                color: 'var(--cream)',
+              }}
+            >
+              Unlock at <strong style={{ fontFamily: 'var(--font-mono)' }}>{inr(couponPrice)}</strong> with code{' '}
+              <strong style={{ fontFamily: 'var(--font-mono)', color: 'var(--beige)' }}>WELCOME10</strong> at checkout.
+            </div>
+          </div>
+
+          <p style={{ fontSize: 14, lineHeight: 1.65, color: 'var(--text-secondary)', margin: 0 }}>
+            {p.description || 'Curated architectural product with verified stock and fast dispatch.'}
+          </p>
+
+          {/* Color / Variant Swatches */}
+          <div>
+            <div className="pdp-variant-label">
+              <span>Finish / Variant</span>
+              <span>{selectedColor.name}</span>
+            </div>
+            <div className="color-swatch-row">
+              {colorOptions.map(color => {
+                const hasVariant360 = mediaSets.some(
+                  m => m.mediaType === '360_spin' && m.variantId?.toLowerCase() === color.name.toLowerCase()
+                );
                 return (
                   <button
-                    key={s}
-                    className={`size-pill ${isSelected ? 'selected' : ''}`}
-                    onClick={() => setSelectedSize(s)}
+                    key={color.name}
+                    type="button"
+                    className={`color-swatch-btn ${selectedColor.name === color.name ? 'selected' : ''}`}
+                    onClick={() => setSelectedColor(color)}
                   >
-                    {s}
+                    <span className="swatch-dot" style={{ background: color.hex }} />
+                    <span>{color.name}</span>
+                    {hasVariant360 && (
+                      <span style={{ fontFamily: 'var(--font-mono)', fontSize: 9, color: 'var(--beige)' }}>360°</span>
+                    )}
                   </button>
                 );
               })}
             </div>
           </div>
 
-          {/* Quantity Stepper */}
-          {p.stock > 0 && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-              <span style={{ fontSize: 13, fontWeight: 600 }}>Quantity:</span>
-              <div className="cart-qty-stepper">
-                <button onClick={() => setQty(Math.max(1, qty - 1))}>−</button>
-                <b style={{ minWidth: 20, textAlign: 'center' }}>{qty}</b>
-                <button onClick={() => setQty(Math.min(p.stock, qty + 1))}>+</button>
-              </div>
+          {/* Size Selector */}
+          <div>
+            <div className="pdp-variant-label">
+              <span>Select Size / Spec</span>
+              <span>Selected: {selectedSize}</span>
             </div>
-          )}
-
-          {/* Dual Action Buttons */}
-          <div className="pdp-sticky-bar">
-            <button
-              className="btn-buy-now"
-              disabled={!p.stock}
-              onClick={handleBuyNow}
-            >
-              Buy Now
-            </button>
-            <button
-              className="btn-add-bag"
-              disabled={!p.stock}
-              onClick={() => add(p, qty)}
-            >
-              + Add to Bag
-            </button>
-          </div>
-
-          {/* Delivery Guarantees */}
-          <div className="delivery-guarantee-box">
-            <div className="guarantee-item">
-              <span>⚡</span>
-              <span><b>Delivery in 60 mins</b> to your doorstep in selected hubs</span>
-            </div>
-            <div className="guarantee-item">
-              <span>👕</span>
-              <span><b>Try &amp; Buy:</b> Try on delivery, pay only for what fits</span>
-            </div>
-            <div className="guarantee-item">
-              <span>🔄</span>
-              <span><b>7-Day Hassle-free Exchange:</b> Doorstep reverse pickup</span>
+            <div className="size-grid">
+              {ARCHIVE_SIZES.map(sz => (
+                <button
+                  key={sz}
+                  type="button"
+                  className={`size-btn ${selectedSize === sz ? 'selected' : ''}`}
+                  onClick={() => setSelectedSize(sz)}
+                >
+                  {sz}
+                </button>
+              ))}
             </div>
           </div>
 
-          {/* Specifications Box */}
-          <div className="pdp-specs-box">
-            <div className="specs-tabs-header">
-              <button
-                className={`specs-tab-btn ${activeTab === 'specs' ? 'active' : ''}`}
-                onClick={() => setActiveTab('specs')}
-              >
-                Specifications
-              </button>
-              <button
-                className={`specs-tab-btn ${activeTab === 'desc' ? 'active' : ''}`}
-                onClick={() => setActiveTab('desc')}
-              >
-                Description
-              </button>
-            </div>
-
-            {activeTab === 'specs' ? (
-              <div className="specs-grid">
-                <div className="spec-cell">
-                  <span className="label">Category</span>
-                  <span className="val">{p.category}</span>
+          {/* Quantity & Actions */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+            {p.stock > 0 && (
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <span className="pdp-variant-label" style={{ margin: 0 }}>
+                  Quantity
+                </span>
+                <div className="qty-stepper">
+                  <button type="button" onClick={() => setQty(q => Math.max(1, q - 1))} aria-label="Decrease quantity">
+                    <Minus size={14} />
+                  </button>
+                  <span style={{ fontFamily: 'var(--font-mono)', fontSize: 14, minWidth: 22, textAlign: 'center' }}>
+                    {qty}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setQty(q => Math.min(p.stock, q + 1))}
+                    aria-label="Increase quantity"
+                  >
+                    <Plus size={14} />
+                  </button>
                 </div>
-                <div className="spec-cell">
-                  <span className="label">Fitting</span>
-                  <span className="val">Regular / Tailored</span>
-                </div>
-                <div className="spec-cell">
-                  <span className="label">Delivery Mode</span>
-                  <span className="val">Express (60 Mins)</span>
-                </div>
-                <div className="spec-cell">
-                  <span className="label">Trial Option</span>
-                  <span className="val">Try &amp; Buy Enabled</span>
-                </div>
-                <div className="spec-cell">
-                  <span className="label">Authenticity</span>
-                  <span className="val">100% Verified</span>
-                </div>
-                <div className="spec-cell">
-                  <span className="label">Tags</span>
-                  <span className="val">{(p.tags || []).join(', ') || 'Fashion, Trendy'}</span>
-                </div>
-              </div>
-            ) : (
-              <div style={{ padding: 16, fontSize: 13, lineHeight: 1.6, color: 'var(--slikk-text-secondary)' }}>
-                {p.description || 'Premium quality apparel and lifestyle collection curated for fast delivery.'}
               </div>
             )}
+
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+              <button type="button" className="btn-luxury-primary" disabled={!p.stock} onClick={handleAddToBag}>
+                <ShoppingBag size={15} />
+                {p.stock ? 'Add to Bag' : 'Sold Out'}
+              </button>
+
+              <button type="button" className="btn-luxury-outline" disabled={!p.stock} onClick={handleBuyNow}>
+                Buy Now
+              </button>
+            </div>
+          </div>
+
+          {/* Accordions */}
+          <div className="archive-accordion">
+            <div className="accordion-item">
+              <button
+                type="button"
+                className="accordion-trigger"
+                onClick={() => setOpenAccordion(a => (a === 'details' ? '' : 'details'))}
+              >
+                <span>Product Details &amp; Specifications</span>
+                {openAccordion === 'details' ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+              </button>
+              {openAccordion === 'details' && (
+                <div className="accordion-body">
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+                    <div>
+                      <div style={{ color: 'var(--beige)', fontSize: 11, fontFamily: 'var(--font-mono)' }}>CATEGORY</div>
+                      <div>{p.category}</div>
+                    </div>
+                    <div>
+                      <div style={{ color: 'var(--beige)', fontSize: 11, fontFamily: 'var(--font-mono)' }}>BRAND</div>
+                      <div>{p.brand || 'THE HOX'}</div>
+                    </div>
+                    <div>
+                      <div style={{ color: 'var(--beige)', fontSize: 11, fontFamily: 'var(--font-mono)' }}>TAGS</div>
+                      <div>{(p.tags || []).join(', ') || 'Curated, Verified'}</div>
+                    </div>
+                    <div>
+                      <div style={{ color: 'var(--beige)', fontSize: 11, fontFamily: 'var(--font-mono)' }}>360° MEDIA</div>
+                      <div>{active360Media ? `${active360Media.frameCount} interactive frames` : 'Standard Gallery'}</div>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className="accordion-item">
+              <button
+                type="button"
+                className="accordion-trigger"
+                onClick={() => setOpenAccordion(a => (a === 'shipping' ? '' : 'shipping'))}
+              >
+                <span>Shipping &amp; Returns</span>
+                {openAccordion === 'shipping' ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+              </button>
+              {openAccordion === 'shipping' && (
+                <div className="accordion-body" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                    <Truck size={15} style={{ color: 'var(--beige)' }} />
+                    <span>Complimentary express shipping on orders above ₹499 (₹49 flat below).</span>
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                    <RefreshCw size={15} style={{ color: 'var(--beige)' }} />
+                    <span>7-day effortless exchanges &amp; order cancellation while status is &ldquo;Placed&rdquo;.</span>
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                    <ShieldCheck size={15} style={{ color: 'var(--beige)' }} />
+                    <span>Cash / Pay on Delivery supported with live order milestone tracking.</span>
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
         </div>
       </div>
 
-      {/* You May Also Like Section */}
+      {/* Related Products */}
       {related.length > 0 && (
-        <section style={{ marginTop: 60 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 18 }}>
-            <h2 style={{ fontSize: 22, fontWeight: 800, margin: 0 }}>You May Also Like</h2>
-            <Link to={`/?category=${encodeURIComponent(p.category)}`} style={{ fontSize: 13, color: 'var(--slikk-black)', fontWeight: 600, textDecoration: 'underline' }}>
-              View More &rarr;
+        <section style={{ marginTop: 80 }}>
+          <div className="editorial-header">
+            <div>
+              <span className="editorial-eyebrow">Companion Pieces</span>
+              <h2 className="editorial-h1">Also In {p.category}</h2>
+            </div>
+            <Link to={`/collection?category=${encodeURIComponent(p.category)}`} className="btn-luxury-outline">
+              Explore {p.category} →
             </Link>
           </div>
-          <div className="product-grid">
+          <div className="archive-product-grid">
             {related.map(r => (
-              <Card key={r._id} p={r} />
+              <ProductCard key={r._id} p={r} />
             ))}
           </div>
         </section>
       )}
-    </>
+    </div>
   );
 }

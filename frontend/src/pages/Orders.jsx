@@ -1,12 +1,16 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { Package, Heart, LogOut, Shield } from 'lucide-react';
 import { api, inr } from '../api.js';
 import { useStore } from '../store.jsx';
 
 const STATUS_MILESTONES = ['Placed', 'Shipped', 'Out for Delivery', 'Delivered'];
 
 export default function Orders() {
-  const { token } = useStore();
+  const { token, user, wishlist, logout, showToast } = useStore();
+  const nav = useNavigate();
+
+  const [profile, setProfile] = useState(user);
   const [orders, setOrders] = useState(null);
   const [err, setErr] = useState('');
   const [busyCancelId, setBusyCancelId] = useState(null);
@@ -19,13 +23,17 @@ export default function Orders() {
 
   useEffect(() => {
     load();
-  }, []);
+    api('/auth/me', { token })
+      .then(setProfile)
+      .catch(() => {});
+  }, [token]);
 
   const cancel = async id => {
-    if (!window.confirm('Are you sure you want to cancel this order?')) return;
+    if (!window.confirm('Cancel this order and restore items to inventory?')) return;
     setBusyCancelId(id);
     try {
       await api(`/orders/${id}/cancel`, { method: 'PUT', token });
+      showToast('Order cancelled', 'info');
       load();
     } catch (e) {
       setErr(e.message);
@@ -34,112 +42,174 @@ export default function Orders() {
     }
   };
 
-  if (!orders) {
-    return (
-      <div style={{ textAlign: 'center', padding: '80px 20px' }}>
-        <p style={{ fontWeight: 600 }}>{err || 'Loading your orders...'}</p>
-      </div>
-    );
-  }
-
   return (
-    <div style={{ maxWidth: 840, margin: '0 auto', paddingBottom: 40 }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', margin: '20px 0 24px' }}>
-        <h1 style={{ fontSize: 24, fontWeight: 800, margin: 0 }}>My Orders</h1>
-        <span style={{ fontSize: 13, color: 'var(--slikk-text-muted)' }}>
-          {orders.length} {orders.length === 1 ? 'order' : 'orders'} placed
-        </span>
+    <div className="page-shell">
+      <div className="editorial-header">
+        <div>
+          <span className="editorial-eyebrow">Client Dossier</span>
+          <h1 className="editorial-h1">Account &amp; Order History</h1>
+        </div>
+        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+          {profile?.role === 'admin' && (
+            <Link to="/admin" className="btn-luxury-outline">
+              <Shield size={14} /> Admin Studio
+            </Link>
+          )}
+          <button
+            type="button"
+            className="btn-luxury-outline"
+            onClick={() => {
+              logout();
+              nav('/');
+            }}
+          >
+            <LogOut size={14} /> Sign Out
+          </button>
+        </div>
+      </div>
+
+      {/* Client Overview Cards */}
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+          gap: 16,
+          marginBottom: 36,
+        }}
+      >
+        <div className="glass-card" style={{ padding: 20 }}>
+          <span className="editorial-eyebrow">Profile</span>
+          <div style={{ fontSize: 18, fontWeight: 600, color: 'var(--cream)' }}>{profile?.name || 'Client'}</div>
+          <div style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 4 }}>{profile?.email}</div>
+        </div>
+
+        <div className="glass-card" style={{ padding: 20 }}>
+          <span className="editorial-eyebrow">Orders Placed</span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontFamily: 'var(--font-mono)', fontSize: 24 }}>
+            <Package size={20} style={{ color: 'var(--beige)' }} />
+            <span>{orders ? orders.length : '—'}</span>
+          </div>
+        </div>
+
+        <Link to="/wishlist" className="glass-card" style={{ padding: 20, display: 'block' }}>
+          <span className="editorial-eyebrow">Saved Pieces</span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontFamily: 'var(--font-mono)', fontSize: 24 }}>
+            <Heart size={20} style={{ color: 'var(--beige)' }} />
+            <span>{wishlist.length}</span>
+          </div>
+        </Link>
       </div>
 
       {err && (
-        <div style={{ background: '#fee2e2', color: '#991b1b', padding: 12, borderRadius: 8, marginBottom: 16 }}>
+        <div
+          style={{
+            background: 'rgba(224, 82, 82, 0.14)',
+            border: '1px solid rgba(224, 82, 82, 0.45)',
+            color: '#fca5a5',
+            padding: 14,
+            borderRadius: 10,
+            marginBottom: 20,
+          }}
+        >
           {err}
         </div>
       )}
 
-      {!orders.length ? (
-        <div style={{ textAlign: 'center', padding: '80px 20px', background: '#fff', borderRadius: 16 }}>
-          <div style={{ fontSize: 48, marginBottom: 12 }}>📦</div>
-          <h3 style={{ fontSize: 20, fontWeight: 700, margin: '0 0 8px' }}>No Orders Placed Yet</h3>
-          <p className="muted" style={{ marginBottom: 20 }}>
-            Once you order items, you can track their 60-minute doorstep delivery live here.
+      {!orders ? (
+        <div className="glass-card" style={{ textAlign: 'center', padding: 50 }}>
+          Loading your order history...
+        </div>
+      ) : !orders.length ? (
+        <div className="glass-card" style={{ textAlign: 'center', padding: '64px 20px' }}>
+          <Package size={44} strokeWidth={1.2} style={{ color: 'var(--beige)', marginBottom: 14 }} />
+          <h2 style={{ fontFamily: 'var(--font-editorial)', fontSize: 32, margin: '0 0 8px' }}>
+            No Orders Placed Yet
+          </h2>
+          <p style={{ color: 'var(--text-muted)', marginBottom: 22 }}>
+            Your confirmed archive orders and live delivery milestones will appear here.
           </p>
-          <Link to="/" className="hero-btn" style={{ margin: '0 auto' }}>
-            Start Shopping &rarr;
+          <Link to="/collection" className="btn-luxury-primary">
+            Explore Collection
           </Link>
         </div>
       ) : (
         orders.map(o => {
-          const currentStatusIdx = STATUS_MILESTONES.indexOf(o.status);
+          const currentIdx = STATUS_MILESTONES.indexOf(o.status);
           const isCancelled = o.status === 'Cancelled';
 
           return (
-            <div className="order-card" key={o._id}>
-              {/* Order Header */}
-              <div className="order-header-row">
+            <article key={o._id} className="order-card-dark">
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, flexWrap: 'wrap' }}>
                 <div>
-                  <b style={{ fontSize: 15 }}>Order #{o._id.slice(-6).toUpperCase()}</b>
-                  <div style={{ fontSize: 12, color: 'var(--slikk-text-muted)', marginTop: 2 }}>
-                    Placed on {new Date(o.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                  <div style={{ fontFamily: 'var(--font-mono)', fontSize: 15, fontWeight: 600 }}>
+                    ORDER #{String(o._id).slice(-6).toUpperCase()}
                   </div>
-                </div>
-
-                <span className={`order-status-pill ${o.status.replace(/\s/g, '')}`}>
-                  {o.status}
-                </span>
-              </div>
-
-              {/* Visual Delivery Tracking Timeline (if not cancelled) */}
-              {!isCancelled && (
-                <div style={{ margin: '8px 0 16px', background: 'var(--slikk-surface-soft)', padding: '16px 20px', borderRadius: 12 }}>
-                  <div className="order-timeline">
-                    {STATUS_MILESTONES.map((step, idx) => {
-                      const isActive = currentStatusIdx >= idx;
-                      return (
-                        <div key={step} className={`timeline-step ${isActive ? 'active' : ''}`}>
-                          <div className="timeline-dot" />
-                          <span>{step}</span>
-                        </div>
-                      );
+                  <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 4 }}>
+                    {new Date(o.createdAt).toLocaleDateString('en-IN', {
+                      day: 'numeric',
+                      month: 'short',
+                      year: 'numeric',
+                      hour: '2-digit',
+                      minute: '2-digit',
                     })}
                   </div>
                 </div>
+                <span className={`status-badge ${o.status.replace(/\s/g, '')}`}>{o.status}</span>
+              </div>
+
+              {!isCancelled && (
+                <div className="order-timeline-dark">
+                  {STATUS_MILESTONES.map((step, idx) => (
+                    <div key={step} className={`timeline-node ${currentIdx >= idx ? 'active' : ''}`}>
+                      <span className="timeline-pip" />
+                      <span>{step}</span>
+                    </div>
+                  ))}
+                </div>
               )}
 
-              {/* Items List */}
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: '10px 0', borderTop: '1px solid var(--slikk-border-subtle)', borderBottom: '1px solid var(--slikk-border-subtle)' }}>
+              <div
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 8,
+                  padding: '14px 0',
+                  borderTop: '1px solid var(--border-subtle)',
+                  borderBottom: '1px solid var(--border-subtle)',
+                  margin: '12px 0',
+                }}
+              >
                 {o.items.map(item => (
                   <div key={item._id || item.name} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13 }}>
-                    <span style={{ fontWeight: 500 }}>
-                      {item.name} <span style={{ color: 'var(--slikk-text-muted)' }}>× {item.qty}</span>
+                    <span>
+                      {item.name} <span style={{ color: 'var(--text-muted)' }}>× {item.qty}</span>
                     </span>
-                    <b style={{ color: 'var(--slikk-black)' }}>{inr(item.price * item.qty)}</b>
+                    <span style={{ fontFamily: 'var(--font-mono)' }}>{inr(item.price * item.qty)}</span>
                   </div>
                 ))}
               </div>
 
-              {/* Delivery Address & Actions */}
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
-                <div style={{ fontSize: 12, color: 'var(--slikk-text-secondary)', maxWidth: 440 }}>
-                  <b>Delivering to:</b> {o.address}
+                <div style={{ fontSize: 12, color: 'var(--text-muted)', maxWidth: 520 }}>
+                  <strong style={{ color: 'var(--beige)' }}>Destination:</strong> {o.address}
                 </div>
 
-                <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                  <div style={{ fontSize: 15, fontWeight: 800 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+                  <span style={{ fontFamily: 'var(--font-mono)', fontSize: 16, fontWeight: 600 }}>
                     Total: {inr(o.total)}
-                  </div>
+                  </span>
 
                   {o.status === 'Placed' && (
                     <button
+                      type="button"
                       onClick={() => cancel(o._id)}
                       disabled={busyCancelId === o._id}
+                      className="btn-luxury-outline"
                       style={{
-                        padding: '6px 14px',
-                        borderRadius: 9999,
-                        border: '1px solid #ef4444',
-                        color: '#ef4444',
-                        fontSize: 12,
-                        fontWeight: 600,
+                        padding: '8px 16px',
+                        borderColor: 'rgba(224, 82, 82, 0.5)',
+                        color: '#fca5a5',
+                        fontSize: 11,
                       }}
                     >
                       {busyCancelId === o._id ? 'Cancelling...' : 'Cancel Order'}
@@ -147,7 +217,7 @@ export default function Orders() {
                   )}
                 </div>
               </div>
-            </div>
+            </article>
           );
         })
       )}
