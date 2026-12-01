@@ -1,11 +1,16 @@
-// Synthesized Web Audio ambient boutique soundscape + subtle tactile UI chimes
-// Zero external audio dependencies so playback is instant and reliable offline/online.
+// Custom soundtrack player (frontend/public/audio/theme.mp3) with automatic
+// Web Audio API boutique soundscape fallback if no audio file is present yet.
+
+const BASE = typeof import.meta !== 'undefined' && import.meta.env?.BASE_URL ? import.meta.env.BASE_URL : '/';
+const TRACK_SOURCES = [`${BASE}audio/theme.mp3`, `${BASE}audio/theme.wav`];
 
 class ArchiveAudioEngine {
   constructor() {
     this.ctx = null;
     this.masterGain = null;
     this.nodes = [];
+    this.audioEl = null;
+    this.trackAvailable = null; // null = unchecked, true = file loaded, false = fallback synth
     this.enabled = false;
   }
 
@@ -25,13 +30,44 @@ class ArchiveAudioEngine {
     return this.ctx;
   }
 
-  startAmbient() {
+  async _tryPlayCustomTrack() {
+    if (typeof window === 'undefined') return false;
+    if (this.trackAvailable === false) return false;
+
+    if (!this.audioEl) {
+      for (const src of TRACK_SOURCES) {
+        try {
+          const head = await fetch(src, { method: 'HEAD' });
+          const ct = (head.headers.get('content-type') || '').toLowerCase();
+          if (head.ok && (ct.startsWith('audio/') || ct === 'application/octet-stream')) {
+            const el = new Audio(src);
+            el.loop = true;
+            el.volume = 0.45;
+            this.audioEl = el;
+            this.trackAvailable = true;
+            break;
+          }
+        } catch {}
+      }
+      if (!this.audioEl) {
+        this.trackAvailable = false;
+        return false;
+      }
+    }
+
+    try {
+      await this.audioEl.play();
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  _startFallbackSynth() {
     const ctx = this._ensureContext();
     if (!ctx) return false;
-    this.enabled = true;
 
     if (!this.nodes.length) {
-      // Warm architectural drone chord (A2 + E3 + C#4 filtered through soft lowpass)
       const filter = ctx.createBiquadFilter();
       filter.type = 'lowpass';
       filter.frequency.value = 320;
@@ -51,7 +87,6 @@ class ArchiveAudioEngine {
         this.nodes.push(osc, g);
       });
 
-      // Subtle slow LFO breathing on the filter cutoff
       const lfo = ctx.createOscillator();
       const lfoGain = ctx.createGain();
       lfo.frequency.value = 0.08;
@@ -68,8 +103,23 @@ class ArchiveAudioEngine {
     return true;
   }
 
+  async startAmbient() {
+    this.enabled = true;
+    const playedTrack = await this._tryPlayCustomTrack();
+    if (playedTrack) {
+      if (this.ctx && this.masterGain) {
+        this.masterGain.gain.setTargetAtTime(0.0001, this.ctx.currentTime, 0.1);
+      }
+      return true;
+    }
+    return this._startFallbackSynth();
+  }
+
   stopAmbient() {
     this.enabled = false;
+    if (this.audioEl && !this.audioEl.paused) {
+      this.audioEl.pause();
+    }
     if (!this.ctx || !this.masterGain) return;
     const now = this.ctx.currentTime;
     this.masterGain.gain.cancelScheduledValues(now);
