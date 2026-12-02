@@ -114,7 +114,7 @@ export default function Checkout() {
               margin: '24px 0',
               padding: 18,
               borderRadius: 12,
-              background: 'rgba(255,255,255,0.03)',
+              background: 'var(--bg-subtle-surface)',
               border: '1px solid var(--border-subtle)',
               textAlign: 'left',
               fontSize: 13,
@@ -302,7 +302,7 @@ export default function Checkout() {
                 borderRadius: 8,
                 background: 'rgba(224, 82, 82, 0.14)',
                 border: '1px solid rgba(224, 82, 82, 0.45)',
-                color: '#fca5a5',
+                color: 'var(--danger-text)',
                 fontSize: 13,
               }}
             >

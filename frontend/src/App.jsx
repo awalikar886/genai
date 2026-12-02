@@ -80,7 +80,7 @@ export default function App() {
               THE HOX
             </div>
             <p style={{ fontSize: 13, color: 'var(--text-muted)', lineHeight: 1.65, maxWidth: 340, margin: '14px 0 0' }}>
-              Contemporary luxury fashion boutique with interactive 360° product inspection, real-time inventory, and HOX AI styling concierge.
+              Contemporary luxury fashion boutique with interactive product inspection, real-time inventory, and HOX AI styling concierge.
             </p>
           </div>
 
@@ -117,7 +117,7 @@ export default function App() {
 
         <div className="archive-footer-bottom">
           <span>© {new Date().getFullYear()} THE HOX ATELIER. ALL RIGHTS RESERVED.</span>
-          <span>CONTEMPORARY APPAREL · 360° STUDIO INSPECTION</span>
+          <span>CONTEMPORARY APPAREL · STUDIO INSPECTION</span>
         </div>
       </footer>
 

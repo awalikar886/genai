@@ -127,7 +127,7 @@ export default function Chat() {
                       display: 'flex',
                       gap: 10,
                       alignItems: 'center',
-                      background: 'rgba(255,255,255,0.04)',
+                      background: 'var(--bg-subtle-surface)',
                       border: '1px solid var(--border-subtle)',
                       borderRadius: 10,
                       padding: 8,
@@ -178,7 +178,7 @@ export default function Chat() {
                   padding: '9px 12px',
                   borderRadius: 10,
                   border: '1px solid var(--border-subtle)',
-                  background: 'rgba(255,255,255,0.02)',
+                  background: 'var(--bg-subtle-surface)',
                   color: 'var(--beige)',
                   fontSize: 12,
                 }}

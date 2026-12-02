@@ -105,7 +105,7 @@ export default function Orders() {
           style={{
             background: 'rgba(224, 82, 82, 0.14)',
             border: '1px solid rgba(224, 82, 82, 0.45)',
-            color: '#fca5a5',
+            color: 'var(--danger-text)',
             padding: 14,
             borderRadius: 10,
             marginBottom: 20,
@@ -208,7 +208,7 @@ export default function Orders() {
                       style={{
                         padding: '8px 16px',
                         borderColor: 'rgba(224, 82, 82, 0.5)',
-                        color: '#fca5a5',
+                        color: 'var(--danger-text)',
                         fontSize: 11,
                       }}
                     >

@@ -100,12 +100,12 @@ export default function Showroom360({ products = [], mediaSummary = {}, loading 
   const discountMeta = featuredProduct ? getProductDiscount(featuredProduct) : { mrp: 0, discountPercent: 0 };
 
   return (
-    <section className="showroom-hero" aria-label="THE HOX 360 Product Showroom">
+    <section className="showroom-hero" aria-label="THE HOX Product Showroom">
       {/* Architectural Warm Concrete & Spotlight Wall Branding */}
       <div className="showroom-wall-branding">
-        <div className="showroom-wall-eyebrow">SEASON 01 · CONTEMPORARY APPAREL &amp; 360° STUDIO</div>
+        <div className="showroom-wall-eyebrow">SEASON 01 · CONTEMPORARY APPAREL STUDIO</div>
         <h1 className="showroom-wall-title">THE HOX</h1>
-        <div className="showroom-wall-sub">Trending Editorial Outerwear, Streetwear &amp; 360° Inspection</div>
+        <div className="showroom-wall-sub">Trending Editorial Outerwear, Streetwear &amp; Studio Inspection</div>
       </div>
 
       {/* Horizontal Boutique Product Rail (Clear Spacing Below Title) */}
@@ -132,7 +132,7 @@ export default function Showroom360({ products = [], mediaSummary = {}, loading 
                 className={`fallback-garment-card ${isCenter ? 'is-center' : ''}`}
                 style={{
                   borderColor: isCenter ? 'var(--beige)' : 'var(--border-subtle)',
-                  boxShadow: isCenter ? '0 24px 54px rgba(0, 0, 0, 0.72)' : 'none',
+                  boxShadow: isCenter ? 'var(--shadow-editorial)' : 'none',
                   position: 'relative',
                 }}
               >
@@ -168,16 +168,16 @@ export default function Showroom360({ products = [], mediaSummary = {}, loading 
                         gap: 5,
                         padding: '5px 10px',
                         borderRadius: 9999,
-                        background: 'rgba(8, 8, 8, 0.85)',
+                        background: 'var(--bg-badge-overlay)',
                         border: '1px solid var(--beige)',
                         color: 'var(--cream)',
                         fontFamily: 'var(--font-mono)',
                         fontSize: 10,
                         fontWeight: 600,
                       }}
-                      title="Open 360° View"
+                      title="Open Interactive View"
                     >
-                      <RotateCw size={11} /> 360°
+                      <RotateCw size={11} /> Spin
                     </button>
                   )}
                 </div>
@@ -205,7 +205,7 @@ export default function Showroom360({ products = [], mediaSummary = {}, loading 
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <span style={{ fontFamily: 'var(--font-mono)', fontSize: 13 }}>{inr(p.price)}</span>
                     <span style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: 'var(--beige)' }}>
-                      {has360 ? '360° VIEW →' : 'VIEW →'}
+                      {has360 ? 'SPIN VIEW →' : 'VIEW →'}
                     </span>
                   </div>
                 </div>
@@ -226,7 +226,7 @@ export default function Showroom360({ products = [], mediaSummary = {}, loading 
           <div className="showroom-active-meta">
             <div className="showroom-active-cat">
               {featuredProduct.category} · {activeIndex + 1}/{displayProducts.length}
-              {featured360 ? ' · 360° READY' : ''}
+              {featured360 ? ' · STUDIO READY' : ''}
             </div>
             <div className="showroom-active-name">{featuredProduct.name}</div>
             <div className="showroom-active-price">
@@ -243,7 +243,7 @@ export default function Showroom360({ products = [], mediaSummary = {}, loading 
               onClick={() => setLive360Product({ product: featuredProduct, media: featured360 })}
             >
               <RotateCw size={13} />
-              <span>360°</span>
+              <span>Inspect</span>
             </button>
           ) : (
             <button
@@ -330,7 +330,7 @@ export default function Showroom360({ products = [], mediaSummary = {}, loading 
           <div className="checkout-modal-card" style={{ width: 'min(760px, 100%)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
               <div>
-                <span className="editorial-eyebrow">360° Interactive View</span>
+                <span className="editorial-eyebrow">Interactive Studio View</span>
                 <h2 style={{ fontFamily: 'var(--font-editorial)', fontSize: 28, margin: 0 }}>
                   {live360Product.product.name}
                 </h2>

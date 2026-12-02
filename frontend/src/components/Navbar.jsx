@@ -11,13 +11,15 @@ import {
   User,
   Shield,
   ArrowUpRight,
+  Sun,
+  Moon,
 } from 'lucide-react';
 import { useStore } from '../store.jsx';
 import { api } from '../api.js';
 import { archiveAudio } from '../utils/audio.js';
 
 export default function Navbar({ onOpenSearch }) {
-  const { user, logout, cart, wishlist, setBagOpen, soundEnabled, toggleSound } = useStore();
+  const { user, logout, cart, wishlist, setBagOpen, soundEnabled, toggleSound, theme, toggleTheme } = useStore();
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [categories, setCategories] = useState([]);
@@ -85,8 +87,22 @@ export default function Navbar({ onOpenSearch }) {
           <span className="nav-brand-sub">ATELIER EDITION</span>
         </Link>
 
-        {/* Right Cluster: Sound Toggle, Account/Wishlist, Bag */}
+        {/* Right Cluster: Theme Mode, Sound Toggle, Account/Wishlist, Bag */}
         <div className="nav-cluster">
+          <button
+            type="button"
+            className="glass-pill-btn"
+            onClick={() => {
+              archiveAudio.playTone(540, 0.08, 0.025);
+              toggleTheme();
+            }}
+            aria-label={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+            title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+          >
+            {theme === 'dark' ? <Sun size={15} strokeWidth={1.75} /> : <Moon size={15} strokeWidth={1.75} />}
+            <span className="hide-mobile">{theme === 'dark' ? 'Light' : 'Dark'}</span>
+          </button>
+
           <button
             type="button"
             className="glass-pill-btn"
@@ -159,7 +175,7 @@ export default function Navbar({ onOpenSearch }) {
             <nav className="menu-nav-list">
               <Link to="/" className="menu-nav-link" onClick={handleLinkClick}>
                 <span className="menu-nav-index">01</span>
-                <span>360° Showroom</span>
+                <span>Atelier Showroom</span>
               </Link>
               <Link to="/collection" className="menu-nav-link" onClick={handleLinkClick}>
                 <span className="menu-nav-index">02</span>
@@ -252,6 +268,21 @@ export default function Navbar({ onOpenSearch }) {
                     </Link>
                   </div>
                 )}
+              </div>
+
+              <div>
+                <span className="editorial-eyebrow">Display Mode</span>
+                <button
+                  type="button"
+                  className="btn-luxury-outline"
+                  onClick={() => {
+                    archiveAudio.playTone(540, 0.08, 0.025);
+                    toggleTheme();
+                  }}
+                >
+                  {theme === 'dark' ? <Sun size={14} /> : <Moon size={14} />}
+                  <span>{theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}</span>
+                </button>
               </div>
             </div>
           </div>

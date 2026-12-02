@@ -1,5 +1,5 @@
 /* ==========================================================================
-   THE ARCHIVE — IMMERSIVE 3D FASHION BOUTIQUE DESIGN SYSTEM
+   THE HOX — CONTEMPORARY FASHION BOUTIQUE DESIGN SYSTEM
    ========================================================================== */
 
 :root {
@@ -8,11 +8,34 @@
   --bg-elevated: #171514;
   --bg-glass: rgba(12, 11, 10, 0.72);
   --bg-glass-strong: rgba(8, 8, 8, 0.88);
+  --bg-glass-hover: rgba(24, 21, 19, 0.88);
+  --bg-nav-scrolled: linear-gradient(180deg, rgba(8, 8, 8, 0.9) 0%, rgba(8, 8, 8, 0.65) 100%);
+  --bg-brand-pill: rgba(8, 8, 8, 0.45);
+  --bg-menu-overlay: rgba(8, 8, 8, 0.94);
+  --bg-modal-backdrop: rgba(5, 5, 5, 0.82);
+  --bg-bag-backdrop: rgba(0, 0, 0, 0.68);
+  --bg-showroom:
+    radial-gradient(ellipse 68% 42% at 50% 18%, rgba(214, 197, 174, 0.2), transparent 70%),
+    linear-gradient(180deg, #4b3324 0%, #1c1410 56%, #080808 100%);
+  --bg-showroom-card: rgba(17, 17, 17, 0.85);
+  --bg-active-card: rgba(14, 12, 11, 0.82);
+  --bg-cue: rgba(17, 17, 17, 0.65);
+  --bg-discovery: rgba(8, 8, 8, 0.6);
+  --bg-stage: radial-gradient(circle at 50% 25%, #2a1e16 0%, #111111 65%, #0a0909 100%);
+  --bg-stage-controls: rgba(12, 11, 10, 0.92);
+  --bg-stage-strip: rgba(8, 8, 8, 0.75);
+  --bg-card-media: linear-gradient(160deg, #211914 0%, #111111 100%);
+  --bg-badge-overlay: rgba(8, 8, 8, 0.74);
+  --bg-input: rgba(255, 255, 255, 0.04);
+  --bg-input-focus: rgba(255, 255, 255, 0.07);
+  --bg-subtle-surface: rgba(255, 255, 255, 0.03);
+  --bg-subtle-hover: rgba(255, 255, 255, 0.08);
   --warm-brown: #78543b;
   --warm-brown-deep: #4c3424;
   --cream: #f3ede3;
   --beige: #d6c5ae;
   --white: #ffffff;
+  --pure-white: #ffffff;
   --ticker-red: #c92525;
   --ticker-red-bright: #e03131;
   --text-primary: #f3ede3;
@@ -20,8 +43,15 @@
   --text-muted: #9b8e7e;
   --border-subtle: rgba(214, 197, 174, 0.14);
   --border-strong: rgba(214, 197, 174, 0.28);
+  --swatch-border: rgba(255, 255, 255, 0.25);
+  --swatch-selected-bg: rgba(243, 237, 227, 0.08);
   --success: #52b788;
+  --success-text: #86efac;
   --danger: #e05252;
+  --danger-text: #fca5a5;
+  --warning-text: #fbbf24;
+  --showroom-title: rgba(243, 237, 227, 0.92);
+  --showroom-title-shadow: 0 12px 40px rgba(0, 0, 0, 0.65);
 
   --font-display: 'Syne', sans-serif;
   --font-editorial: 'Cormorant Garamond', Georgia, serif;
@@ -37,6 +67,58 @@
   --shadow-editorial: 0 24px 64px rgba(0, 0, 0, 0.65);
   --shadow-soft: 0 12px 32px rgba(0, 0, 0, 0.4);
   --ease-luxury: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+[data-theme="light"] {
+  --bg-void: #f7f3ec;
+  --bg-charcoal: #ffffff;
+  --bg-elevated: #efe8dd;
+  --bg-glass: rgba(255, 252, 247, 0.8);
+  --bg-glass-strong: rgba(255, 252, 247, 0.94);
+  --bg-glass-hover: rgba(239, 232, 221, 0.96);
+  --bg-nav-scrolled: linear-gradient(180deg, rgba(247, 243, 236, 0.95) 0%, rgba(247, 243, 236, 0.8) 100%);
+  --bg-brand-pill: rgba(255, 252, 247, 0.72);
+  --bg-menu-overlay: rgba(247, 243, 236, 0.96);
+  --bg-modal-backdrop: rgba(23, 20, 18, 0.46);
+  --bg-bag-backdrop: rgba(23, 20, 18, 0.42);
+  --bg-showroom:
+    radial-gradient(ellipse 68% 42% at 50% 18%, rgba(168, 132, 98, 0.2), transparent 70%),
+    linear-gradient(180deg, #e7dccb 0%, #f2ebe0 56%, #f7f3ec 100%);
+  --bg-showroom-card: rgba(255, 255, 255, 0.94);
+  --bg-active-card: rgba(255, 252, 247, 0.92);
+  --bg-cue: rgba(255, 255, 255, 0.84);
+  --bg-discovery: rgba(255, 255, 255, 0.78);
+  --bg-stage: radial-gradient(circle at 50% 25%, #efe6d8 0%, #f7f3ec 65%, #efe7da 100%);
+  --bg-stage-controls: rgba(255, 252, 247, 0.94);
+  --bg-stage-strip: rgba(245, 239, 230, 0.92);
+  --bg-card-media: linear-gradient(160deg, #ede5d8 0%, #e4dac9 100%);
+  --bg-badge-overlay: rgba(255, 252, 247, 0.88);
+  --bg-input: rgba(23, 20, 18, 0.04);
+  --bg-input-focus: rgba(23, 20, 18, 0.07);
+  --bg-subtle-surface: rgba(23, 20, 18, 0.035);
+  --bg-subtle-hover: rgba(23, 20, 18, 0.08);
+  --warm-brown: #8a5e40;
+  --warm-brown-deep: #6b462d;
+  --cream: #171412;
+  --beige: #5f4b3b;
+  --white: #171412;
+  --pure-white: #ffffff;
+  --text-primary: #171412;
+  --text-secondary: #4e433a;
+  --text-muted: #6e6256;
+  --border-subtle: rgba(23, 20, 18, 0.12);
+  --border-strong: rgba(23, 20, 18, 0.25);
+  --swatch-border: rgba(23, 20, 18, 0.26);
+  --swatch-selected-bg: rgba(23, 20, 18, 0.07);
+  --success: #15803d;
+  --success-text: #15803d;
+  --danger: #b91c1c;
+  --danger-text: #b91c1c;
+  --warning-text: #b45309;
+  --showroom-title: rgba(23, 20, 18, 0.92);
+  --showroom-title-shadow: 0 12px 32px rgba(120, 84, 59, 0.14);
+  --shadow-editorial: 0 20px 48px rgba(23, 20, 18, 0.12);
+  --shadow-soft: 0 10px 26px rgba(23, 20, 18, 0.08);
 }
 
 *,
@@ -76,7 +158,7 @@ textarea,
 select {
   font-family: inherit;
   color: var(--text-primary);
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--bg-input);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-sm);
   padding: 12px 14px;
@@ -90,7 +172,7 @@ input:focus,
 textarea:focus,
 select:focus {
   border-color: var(--beige);
-  background: rgba(255, 255, 255, 0.07);
+  background: var(--bg-input-focus);
 }
 
 select option {
@@ -100,7 +182,7 @@ select option {
 
 ::selection {
   background: var(--warm-brown);
-  color: var(--white);
+  color: var(--pure-white);
 }
 
 /* Custom Scrollbar */
@@ -197,7 +279,7 @@ select option {
 }
 
 .floating-nav.scrolled {
-  background: linear-gradient(180deg, rgba(8, 8, 8, 0.9) 0%, rgba(8, 8, 8, 0.65) 100%);
+  background: var(--bg-nav-scrolled);
   backdrop-filter: blur(16px);
   border-bottom: 1px solid var(--border-subtle);
 }
@@ -231,7 +313,7 @@ select option {
 
 .glass-pill-btn:hover {
   border-color: var(--beige);
-  background: rgba(24, 21, 19, 0.88);
+  background: var(--bg-glass-hover);
   transform: translateY(-1px);
 }
 
@@ -268,9 +350,9 @@ select option {
   gap: 2px;
   padding: 6px 18px;
   border-radius: var(--radius-pill);
-  background: rgba(8, 8, 8, 0.45);
+  background: var(--bg-brand-pill);
   backdrop-filter: blur(12px);
-  border: 1px solid rgba(214, 197, 174, 0.1);
+  border: 1px solid var(--border-subtle);
   transition: all 0.3s ease;
 }
 
@@ -333,7 +415,7 @@ select option {
   position: fixed;
   inset: 0;
   z-index: 1100;
-  background: rgba(8, 8, 8, 0.94);
+  background: var(--bg-menu-overlay);
   backdrop-filter: blur(24px);
   display: flex;
   flex-direction: column;
@@ -430,9 +512,7 @@ select option {
   flex-direction: column;
   justify-content: flex-start;
   padding: calc(92px + env(safe-area-inset-top, 0px)) 0 144px;
-  background:
-    radial-gradient(ellipse 68% 42% at 50% 18%, rgba(214, 197, 174, 0.2), transparent 70%),
-    linear-gradient(180deg, #4b3324 0%, #1c1410 56%, #080808 100%);
+  background: var(--bg-showroom);
   overflow: hidden;
   user-select: none;
   touch-action: pan-y;
@@ -488,8 +568,8 @@ select option {
   font-weight: 800;
   font-size: clamp(34px, 6.2vw, 84px);
   letter-spacing: 0.28em;
-  color: rgba(243, 237, 227, 0.92);
-  text-shadow: 0 12px 40px rgba(0, 0, 0, 0.65);
+  color: var(--showroom-title);
+  text-shadow: var(--showroom-title-shadow);
   margin: 0;
   white-space: nowrap;
 }
@@ -511,7 +591,7 @@ select option {
   left: 28px;
   z-index: 25;
   width: min(360px, calc(100vw - 56px));
-  background: rgba(14, 12, 11, 0.82);
+  background: var(--bg-active-card);
   border: 1px solid var(--border-strong);
   backdrop-filter: blur(18px);
   border-radius: var(--radius-md);
@@ -626,7 +706,7 @@ select option {
 
 .rail-nav-btn:hover {
   border-color: var(--cream);
-  background: rgba(255, 255, 255, 0.12);
+  background: var(--bg-subtle-hover);
 }
 
 .discovery-instruction {
@@ -641,8 +721,8 @@ select option {
   gap: 10px;
   padding: 7px 18px;
   border-radius: var(--radius-pill);
-  background: rgba(8, 8, 8, 0.6);
-  border: 1px solid rgba(214, 197, 174, 0.2);
+  background: var(--bg-discovery);
+  border: 1px solid var(--border-subtle);
   backdrop-filter: blur(10px);
   font-family: var(--font-mono);
   font-size: 11px;
@@ -669,7 +749,7 @@ select option {
   gap: 6px;
   padding: 6px 14px;
   border-radius: var(--radius-pill);
-  background: rgba(17, 17, 17, 0.65);
+  background: var(--bg-cue);
   border: 1px solid var(--border-subtle);
   color: var(--beige);
   font-size: 10px;
@@ -693,7 +773,7 @@ select option {
   z-index: 30;
   height: 38px;
   background: var(--ticker-red);
-  color: var(--white);
+  color: var(--pure-white);
   display: flex;
   align-items: center;
   overflow: hidden;
@@ -753,7 +833,7 @@ select option {
 .fallback-garment-card {
   flex: 0 0 238px;
   scroll-snap-align: center;
-  background: rgba(17, 17, 17, 0.85);
+  background: var(--bg-showroom-card);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
   overflow: hidden;
@@ -926,7 +1006,7 @@ select option {
   position: relative;
   aspect-ratio: 4 / 5;
   overflow: hidden;
-  background: linear-gradient(160deg, #211914 0%, #111111 100%);
+  background: var(--bg-card-media);
 }
 
 .archive-card-media img {
@@ -947,8 +1027,8 @@ select option {
   left: 12px;
   padding: 4px 10px;
   border-radius: var(--radius-pill);
-  background: rgba(8, 8, 8, 0.72);
-  border: 1px solid rgba(214, 197, 174, 0.25);
+  background: var(--bg-badge-overlay);
+  border: 1px solid var(--border-strong);
   backdrop-filter: blur(8px);
   font-family: var(--font-mono);
   font-size: 10px;
@@ -964,8 +1044,8 @@ select option {
   width: 34px;
   height: 34px;
   border-radius: 50%;
-  background: rgba(8, 8, 8, 0.72);
-  border: 1px solid rgba(214, 197, 174, 0.22);
+  background: var(--bg-badge-overlay);
+  border: 1px solid var(--border-strong);
   backdrop-filter: blur(8px);
   display: flex;
   align-items: center;
@@ -987,7 +1067,7 @@ select option {
   right: 12px;
   padding: 9px 12px;
   border-radius: var(--radius-pill);
-  background: rgba(8, 8, 8, 0.8);
+  background: var(--bg-badge-overlay);
   border: 1px solid var(--border-strong);
   backdrop-filter: blur(12px);
   color: var(--cream);
@@ -1059,8 +1139,30 @@ select option {
 .price-off {
   font-family: var(--font-mono);
   font-size: 11px;
-  color: #e87a7a;
+  color: var(--danger-text);
   margin-left: auto;
+}
+
+.card-color-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.card-color-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  border: 1px solid var(--swatch-border);
+  flex-shrink: 0;
+}
+
+.card-color-label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-muted);
+  margin-left: 2px;
 }
 
 .archive-add-btn {
@@ -1103,7 +1205,7 @@ select option {
 .pdp-viewer-stage {
   position: sticky;
   top: 96px;
-  background: radial-gradient(circle at 50% 25%, #2a1e16 0%, #111111 65%, #0a0909 100%);
+  background: var(--bg-stage);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
   overflow: hidden;
@@ -1141,7 +1243,7 @@ select option {
   gap: 6px;
   padding: 7px 12px;
   border-radius: var(--radius-pill);
-  background: rgba(8, 8, 8, 0.72);
+  background: var(--bg-badge-overlay);
   border: 1px solid var(--border-subtle);
   backdrop-filter: blur(12px);
   font-family: var(--font-mono);
@@ -1154,7 +1256,7 @@ select option {
 .pdp-viewer-controls {
   padding: 14px 18px;
   border-top: 1px solid var(--border-subtle);
-  background: rgba(12, 11, 10, 0.92);
+  background: var(--bg-stage-controls);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1197,7 +1299,7 @@ select option {
   display: flex;
   gap: 10px;
   padding: 12px 18px 16px;
-  background: rgba(8, 8, 8, 0.75);
+  background: var(--bg-stage-strip);
   border-top: 1px solid var(--border-subtle);
   overflow-x: auto;
 }
@@ -1264,7 +1366,7 @@ select option {
   padding: 4px 10px;
   border-radius: var(--radius-pill);
   background: var(--ticker-red);
-  color: var(--white);
+  color: var(--pure-white);
   font-family: var(--font-mono);
   font-size: 11px;
   font-weight: 600;
@@ -1328,7 +1430,7 @@ select option {
 
 .color-swatch-btn.selected {
   border-color: var(--cream);
-  background: rgba(243, 237, 227, 0.08);
+  background: var(--swatch-selected-bg);
   color: var(--white);
 }
 
@@ -1336,7 +1438,7 @@ select option {
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, 0.25);
+  border: 1px solid var(--swatch-border);
 }
 
 .qty-stepper {
@@ -1360,7 +1462,7 @@ select option {
 }
 
 .qty-stepper button:hover {
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--bg-subtle-hover);
 }
 
 .btn-luxury-primary {
@@ -1382,7 +1484,7 @@ select option {
 .btn-luxury-primary:hover:not(:disabled) {
   background: var(--white);
   transform: translateY(-1px);
-  box-shadow: 0 10px 28px rgba(243, 237, 227, 0.2);
+  box-shadow: var(--shadow-soft);
 }
 
 .btn-luxury-primary:disabled {
@@ -1408,7 +1510,7 @@ select option {
 
 .btn-luxury-outline:hover:not(:disabled) {
   border-color: var(--white);
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--bg-subtle-hover);
 }
 
 /* Accordion */
@@ -1448,7 +1550,7 @@ select option {
   position: fixed;
   inset: 0;
   z-index: 1050;
-  background: rgba(0, 0, 0, 0.68);
+  background: var(--bg-bag-backdrop);
   backdrop-filter: blur(8px);
   display: flex;
   justify-content: flex-end;
@@ -1540,7 +1642,7 @@ select option {
 
 .field-error {
   font-size: 11px;
-  color: #f87171;
+  color: var(--danger-text);
 }
 
 .summary-row {
@@ -1565,7 +1667,7 @@ select option {
   position: fixed;
   inset: 0;
   z-index: 1080;
-  background: rgba(5, 5, 5, 0.82);
+  background: var(--bg-modal-backdrop);
   backdrop-filter: blur(14px);
   display: flex;
   align-items: center;
@@ -1611,7 +1713,7 @@ select option {
   margin: 16px 0;
   padding: 14px;
   border-radius: var(--radius-sm);
-  background: rgba(255, 255, 255, 0.03);
+  background: var(--bg-subtle-surface);
 }
 
 .timeline-node {
@@ -1633,12 +1735,12 @@ select option {
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.16);
+  background: var(--border-strong);
 }
 
 .timeline-node.active .timeline-pip {
   background: var(--cream);
-  box-shadow: 0 0 12px rgba(243, 237, 227, 0.6);
+  box-shadow: 0 0 12px var(--border-strong);
 }
 
 .status-badge {
@@ -1654,12 +1756,12 @@ select option {
 
 .status-badge.Cancelled {
   border-color: rgba(224, 82, 82, 0.5);
-  color: #fca5a5;
+  color: var(--danger-text);
 }
 
 .status-badge.Delivered {
   border-color: rgba(82, 183, 136, 0.5);
-  color: #86efac;
+  color: var(--success-text);
 }
 
 .auth-dark-card {
@@ -1677,7 +1779,7 @@ select option {
   grid-template-columns: 1fr 1fr;
   gap: 6px;
   padding: 4px;
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--bg-subtle-surface);
   border-radius: var(--radius-pill);
   margin: 22px 0;
 }
@@ -1721,7 +1823,7 @@ select option {
   text-transform: uppercase;
   color: var(--beige);
   border-bottom: 1px solid var(--border-subtle);
-  background: rgba(255, 255, 255, 0.02);
+  background: var(--bg-subtle-surface);
 }
 
 .admin-table td {
@@ -1813,7 +1915,7 @@ select option {
 }
 
 .chat-msg.assistant {
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--bg-subtle-surface);
   border: 1px solid var(--border-subtle);
   color: var(--cream);
   align-self: flex-start;

@@ -1,11 +1,22 @@
 import { useEffect, useState } from 'react';
-import { RotateCw } from 'lucide-react';
+import { RotateCw, Plus, X } from 'lucide-react';
 import { api, inr } from '../api.js';
-import { useStore } from '../store.jsx';
+import { useStore, ARCHIVE_COLORS } from '../store.jsx';
 import MediaStudio from '../components/MediaStudio.jsx';
 
 const STATUSES = ['Placed', 'Shipped', 'Out for Delivery', 'Delivered', 'Cancelled'];
-const blank = { name: '', sku: '', brand: 'THE HOX', category: '', price: '', stock: '', image: '', description: '', tags: '' };
+const blank = {
+  name: '',
+  sku: '',
+  brand: 'THE HOX',
+  category: '',
+  price: '',
+  stock: '',
+  image: '',
+  description: '',
+  tags: '',
+  variants: ARCHIVE_COLORS.map(c => ({ variantId: c.name, name: c.name, colorHex: c.hex })),
+};
 
 export default function Admin() {
   const { token, showToast } = useStore();
@@ -14,6 +25,8 @@ export default function Admin() {
   const [products, setProducts] = useState([]);
   const [orders, setOrders] = useState([]);
   const [form, setForm] = useState(blank);
+  const [newColorName, setNewColorName] = useState('');
+  const [newColorHex, setNewColorHex] = useState('#141414');
   const [editId, setEditId] = useState(null);
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
@@ -28,6 +41,29 @@ export default function Admin() {
 
   const set = k => e => setForm({ ...form, [k]: e.target.value });
 
+  const addColorVariant = () => {
+    const clean = newColorName.trim();
+    if (!clean) return;
+    setForm(prev => {
+      const list = prev.variants || [];
+      if (list.some(v => (v.name || v.variantId || '').toLowerCase() === clean.toLowerCase())) {
+        return prev;
+      }
+      return {
+        ...prev,
+        variants: [...list, { variantId: clean, name: clean, colorHex: newColorHex || '#141414' }],
+      };
+    });
+    setNewColorName('');
+  };
+
+  const removeColorVariant = name => {
+    setForm(prev => ({
+      ...prev,
+      variants: (prev.variants || []).filter(v => (v.name || v.variantId) !== name),
+    }));
+  };
+
   const save = async e => {
     e.preventDefault();
     setErr('');
@@ -37,6 +73,7 @@ export default function Admin() {
       price: +form.price,
       stock: +form.stock,
       tags: typeof form.tags === 'string' ? form.tags.split(',').map(t => t.trim()).filter(Boolean) : form.tags,
+      variants: (form.variants || []).filter(v => (v.name || v.variantId)?.trim()),
       image:
         form.image ||
         'https://images.unsplash.com/photo-1551028719-00167b16eac5?auto=format&fit=crop&w=700&q=80',
@@ -61,7 +98,12 @@ export default function Admin() {
 
   const edit = p => {
     setEditId(p._id);
-    setForm({ ...blank, ...p, tags: (p.tags || []).join(', ') });
+    setForm({
+      ...blank,
+      ...p,
+      tags: (p.tags || []).join(', '),
+      variants: p.variants?.length ? p.variants : blank.variants,
+    });
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -130,7 +172,7 @@ export default function Admin() {
           style={{
             background: 'rgba(224, 82, 82, 0.14)',
             border: '1px solid rgba(224, 82, 82, 0.45)',
-            color: '#fca5a5',
+            color: 'var(--danger-text)',
             padding: 14,
             borderRadius: 10,
             marginBottom: 20,
@@ -195,6 +237,56 @@ export default function Admin() {
               </div>
 
               <div className="field-group full" style={{ gridColumn: '1 / -1' }}>
+                <label className="field-label">Available Colors / Variants</label>
+                <div className="color-swatch-row" style={{ marginBottom: 10 }}>
+                  {(form.variants || []).map(v => {
+                    const colorName = v.name || v.variantId;
+                    return (
+                      <span
+                        key={colorName}
+                        className="color-swatch-btn selected"
+                        style={{ paddingRight: 10 }}
+                      >
+                        <span className="swatch-dot" style={{ background: v.colorHex || '#141414' }} />
+                        <span>{colorName}</span>
+                        <button
+                          type="button"
+                          onClick={() => removeColorVariant(colorName)}
+                          aria-label={`Remove color ${colorName}`}
+                          style={{ display: 'inline-flex', padding: 2, color: 'var(--text-muted)' }}
+                        >
+                          <X size={12} />
+                        </button>
+                      </span>
+                    );
+                  })}
+                </div>
+                <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+                  <input
+                    type="color"
+                    value={newColorHex}
+                    onChange={e => setNewColorHex(e.target.value)}
+                    aria-label="Pick color hex"
+                    style={{ width: 46, height: 42, padding: 4, cursor: 'pointer' }}
+                  />
+                  <input
+                    placeholder="Add color name (e.g. Camel, Midnight Navy)"
+                    value={newColorName}
+                    onChange={e => setNewColorName(e.target.value)}
+                    style={{ flex: 1, minWidth: 200 }}
+                  />
+                  <button
+                    type="button"
+                    className="btn-luxury-outline"
+                    style={{ padding: '10px 16px' }}
+                    onClick={addColorVariant}
+                  >
+                    <Plus size={14} /> Add Color
+                  </button>
+                </div>
+              </div>
+
+              <div className="field-group full" style={{ gridColumn: '1 / -1' }}>
                 <label className="field-label">Description</label>
                 <textarea rows={2} placeholder="Materials, silhouette, and fit notes..." value={form.description} onChange={set('description')} />
               </div>
@@ -242,7 +334,7 @@ export default function Admin() {
                     </td>
                     <td>{p.category}</td>
                     <td style={{ fontFamily: 'var(--font-mono)' }}>{inr(p.price)}</td>
-                    <td style={{ fontFamily: 'var(--font-mono)', color: p.stock > 0 ? 'var(--success)' : '#f87171' }}>
+                    <td style={{ fontFamily: 'var(--font-mono)', color: p.stock > 0 ? 'var(--success-text)' : 'var(--danger-text)' }}>
                       {p.stock}
                     </td>
                     <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
@@ -252,7 +344,7 @@ export default function Admin() {
                         className="archive-chip"
                         style={{ padding: '6px 12px', marginRight: 8 }}
                       >
-                        360° Media
+                        Studio Media
                       </button>
                       <button
                         type="button"
@@ -266,7 +358,7 @@ export default function Admin() {
                         type="button"
                         onClick={() => del(p._id)}
                         className="archive-chip"
-                        style={{ padding: '6px 12px', borderColor: 'rgba(224,82,82,0.5)', color: '#fca5a5' }}
+                        style={{ padding: '6px 12px', borderColor: 'rgba(224,82,82,0.5)', color: 'var(--danger-text)' }}
                       >
                         Delete
                       </button>

@@ -24,7 +24,7 @@ import Product360Viewer from './Product360Viewer.jsx';
 
 const SECTIONS = [
   { id: 'overview', label: 'Media Overview' },
-  { id: 'manual', label: 'Manual 360 Upload' },
+  { id: 'manual', label: 'Manual Studio Upload' },
   { id: 'ai', label: 'AI Generation' },
   { id: 'library', label: 'Media Library' },
   { id: 'jobs', label: 'Processing Jobs' },
@@ -153,7 +153,7 @@ export default function MediaStudio({ products = [], initialProductId = '' }) {
           if (latest.status === 'completed' && latest.mediaId) {
             setPreviewMedia(latest.mediaId);
             setReassignProdId(latest.mediaId.productId || '');
-            showToast('360° media sequence ready for review', 'success');
+            showToast('Studio media sequence ready for review', 'success');
           } else if (latest.status === 'failed') {
             showToast(latest.error || 'Media job failed', 'error');
           }
@@ -462,7 +462,7 @@ export default function MediaStudio({ products = [], initialProductId = '' }) {
               </span>
               <div style={{ fontSize: 14, color: 'var(--cream)' }}>
                 Status: <strong>{activeJob.status.toUpperCase()}</strong> ({activeJob.progress || 0}%)
-                {activeJob.error && <span style={{ color: '#fca5a5', marginLeft: 10 }}>{activeJob.error}</span>}
+                {activeJob.error && <span style={{ color: 'var(--danger-text)', marginLeft: 10 }}>{activeJob.error}</span>}
               </div>
             </div>
             <div style={{ display: 'flex', gap: 8 }}>
@@ -476,7 +476,7 @@ export default function MediaStudio({ products = [], initialProductId = '' }) {
               </button>
             </div>
           </div>
-          <div style={{ height: 4, background: 'rgba(255,255,255,0.08)', borderRadius: 99, marginTop: 12 }}>
+          <div style={{ height: 4, background: 'var(--bg-subtle-hover)', borderRadius: 99, marginTop: 12 }}>
             <div
               style={{
                 height: '100%',
@@ -495,7 +495,7 @@ export default function MediaStudio({ products = [], initialProductId = '' }) {
           style={{
             background: 'rgba(224, 82, 82, 0.14)',
             border: '1px solid rgba(224, 82, 82, 0.45)',
-            color: '#fca5a5',
+            color: 'var(--danger-text)',
             padding: 14,
             borderRadius: 10,
             fontSize: 13,
@@ -511,8 +511,8 @@ export default function MediaStudio({ products = [], initialProductId = '' }) {
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(185px, 1fr))', gap: 14 }}>
             {[
               { label: 'Total Products', val: stats?.totalProducts ?? '—' },
-              { label: 'With 360° Media', val: stats?.with360 ?? '—' },
-              { label: 'Without 360° Media', val: stats?.without360 ?? '—' },
+              { label: 'With Studio Media', val: stats?.with360 ?? '—' },
+              { label: 'Without Studio Media', val: stats?.without360 ?? '—' },
               { label: 'Processing Jobs', val: stats?.processingJobs ?? '—' },
               { label: 'Successful Jobs', val: stats?.successfulJobs ?? '—' },
               { label: 'Failed Jobs', val: stats?.failedJobs ?? '—' },
@@ -548,10 +548,10 @@ export default function MediaStudio({ products = [], initialProductId = '' }) {
 
             <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
               <button type="button" className="btn-luxury-primary" onClick={() => setSection('manual')}>
-                <Upload size={14} /> Manual 360 Upload
+                <Upload size={14} /> Manual Studio Upload
               </button>
               <button type="button" className="btn-luxury-outline" onClick={() => setSection('ai')}>
-                <Sparkles size={14} /> AI 360 Generation
+                <Sparkles size={14} /> AI Studio Generation
               </button>
             </div>
           </div>
@@ -621,7 +621,7 @@ export default function MediaStudio({ products = [], initialProductId = '' }) {
               borderRadius: 14,
               padding: 32,
               textAlign: 'center',
-              background: 'rgba(255,255,255,0.02)',
+              background: 'var(--bg-subtle-surface)',
               cursor: 'pointer',
               display: 'block',
             }}
@@ -792,18 +792,18 @@ export default function MediaStudio({ products = [], initialProductId = '' }) {
           </div>
 
           <button type="submit" disabled={uploading} className="btn-luxury-primary" style={{ alignSelf: 'flex-start' }}>
-            {uploading ? 'Uploading & Queuing...' : 'Process & Generate 360° Preview'}
+            {uploading ? 'Uploading & Queuing...' : 'Process & Generate Studio Preview'}
           </button>
         </form>
       )}
 
-      {/* 3. AI-ASSISTED 360° GENERATION */}
+      {/* 3. AI-ASSISTED STUDIO GENERATION */}
       {section === 'ai' && (
         <form className="glass-card" onSubmit={handleAiSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 22 }}>
           <div>
             <span className="editorial-eyebrow">Meshy API + Blender Rendering Pipeline</span>
             <h2 style={{ fontFamily: 'var(--font-editorial)', fontSize: 30, margin: 0 }}>
-              AI-Assisted 360° Generation
+              AI-Assisted Studio Generation
             </h2>
           </div>
 
@@ -834,7 +834,7 @@ export default function MediaStudio({ products = [], initialProductId = '' }) {
                 background: 'rgba(224, 82, 82, 0.12)',
                 border: '1px solid rgba(224, 82, 82, 0.4)',
                 fontSize: 13,
-                color: '#fca5a5',
+                color: 'var(--danger-text)',
               }}
             >
               Server Prerequisites: {!stats?.capabilities?.meshyConfigured && 'MESHY_API_KEY missing in backend/.env. '}
@@ -892,7 +892,7 @@ export default function MediaStudio({ products = [], initialProductId = '' }) {
                   padding: 16,
                   textAlign: 'center',
                   cursor: 'pointer',
-                  background: aiViews[slot.key] ? 'rgba(82, 183, 136, 0.08)' : 'rgba(255,255,255,0.02)',
+                  background: aiViews[slot.key] ? 'rgba(82, 183, 136, 0.08)' : 'var(--bg-subtle-surface)',
                 }}
               >
                 <div className="field-label" style={{ marginBottom: 6 }}>{slot.label}</div>
@@ -910,7 +910,7 @@ export default function MediaStudio({ products = [], initialProductId = '' }) {
           </div>
 
           <button type="submit" disabled={aiBusy} className="btn-luxury-primary" style={{ alignSelf: 'flex-start' }}>
-            <Sparkles size={15} /> {aiBusy ? 'Submitting AI Task...' : 'Generate 3D Model & Render 360°'}
+            <Sparkles size={15} /> {aiBusy ? 'Submitting AI Task...' : 'Generate 3D Model & Render Angles'}
           </button>
         </form>
       )}
@@ -978,7 +978,7 @@ export default function MediaStudio({ products = [], initialProductId = '' }) {
                         <img
                           src={item.thumbnail || item.productId?.image}
                           alt=""
-                          style={{ width: 46, height: 54, borderRadius: 6, objectFit: 'cover', background: '#080808' }}
+                          style={{ width: 46, height: 54, borderRadius: 6, objectFit: 'cover', background: 'var(--bg-void)' }}
                         />
                       </td>
                       <td>
@@ -989,7 +989,7 @@ export default function MediaStudio({ products = [], initialProductId = '' }) {
                           {item.productId?.category} · Variant: {item.variantName || item.variantId}
                         </div>
                         {item.errorDetails && (
-                          <div style={{ fontSize: 11, color: '#fca5a5', marginTop: 2 }}>{item.errorDetails}</div>
+                          <div style={{ fontSize: 11, color: 'var(--danger-text)', marginTop: 2 }}>{item.errorDetails}</div>
                         )}
                       </td>
                       <td>
@@ -1003,7 +1003,7 @@ export default function MediaStudio({ products = [], initialProductId = '' }) {
                       <td style={{ fontFamily: 'var(--font-mono)' }}>
                         {item.frameCount || 0}
                         {item.generationMetadata?.duplicateCount > 0 && (
-                          <div style={{ fontSize: 10, color: '#fbbf24' }}>
+                          <div style={{ fontSize: 10, color: 'var(--warning-text)' }}>
                             {item.generationMetadata.duplicateCount} dup(s)
                           </div>
                         )}
@@ -1048,7 +1048,7 @@ export default function MediaStudio({ products = [], initialProductId = '' }) {
                         <button
                           type="button"
                           className="archive-chip"
-                          style={{ padding: '5px 10px', borderColor: 'rgba(224,82,82,0.4)', color: '#fca5a5' }}
+                          style={{ padding: '5px 10px', borderColor: 'rgba(224,82,82,0.4)', color: 'var(--danger-text)' }}
                           onClick={() => deleteMedia(item)}
                         >
                           <Trash2 size={12} />
@@ -1097,7 +1097,7 @@ export default function MediaStudio({ products = [], initialProductId = '' }) {
                       </span>
                     </td>
                     <td style={{ fontFamily: 'var(--font-mono)' }}>{j.progress}%</td>
-                    <td style={{ fontSize: 12, color: j.error ? '#fca5a5' : 'var(--text-muted)', maxWidth: 260 }}>
+                    <td style={{ fontSize: 12, color: j.error ? 'var(--danger-text)' : 'var(--text-muted)', maxWidth: 260 }}>
                       {j.error || (j.completedAt ? new Date(j.completedAt).toLocaleTimeString() : 'Active')}
                     </td>
                     <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
@@ -1196,7 +1196,7 @@ export default function MediaStudio({ products = [], initialProductId = '' }) {
                   {previewMedia.generationMetadata?.aiGenerated ? ' · AI GENERATED' : ''}
                 </span>
                 <h2 style={{ fontFamily: 'var(--font-editorial)', fontSize: 30, margin: 0 }}>
-                  {previewMedia.productId?.name || '360° Media Review'}
+                  {previewMedia.productId?.name || 'Studio Media Review'}
                 </h2>
               </div>
 
@@ -1276,7 +1276,7 @@ export default function MediaStudio({ products = [], initialProductId = '' }) {
                       key={`${f.index}-${i}`}
                       style={{
                         background: 'var(--bg-charcoal)',
-                        border: f.duplicateOf !== null ? '1px solid #fbbf24' : '1px solid var(--border-subtle)',
+                        border: f.duplicateOf !== null ? '1px solid var(--warning-text)' : '1px solid var(--border-subtle)',
                         borderRadius: 8,
                         padding: 6,
                         display: 'flex',
@@ -1287,11 +1287,11 @@ export default function MediaStudio({ products = [], initialProductId = '' }) {
                       <img
                         src={f.thumbUrl || f.url}
                         alt={`Frame ${i + 1}`}
-                        style={{ width: '100%', height: 74, objectFit: 'contain', borderRadius: 4, background: '#080808' }}
+                        style={{ width: '100%', height: 74, objectFit: 'contain', borderRadius: 4, background: 'var(--bg-void)' }}
                       />
                       <div style={{ fontFamily: 'var(--font-mono)', fontSize: 10, display: 'flex', justifyContent: 'space-between', color: 'var(--beige)' }}>
                         <span>#{i + 1}</span>
-                        {f.duplicateOf !== null && <span title={`Similar to frame #${f.duplicateOf + 1}`} style={{ color: '#fbbf24' }}>DUP</span>}
+                        {f.duplicateOf !== null && <span title={`Similar to frame #${f.duplicateOf + 1}`} style={{ color: 'var(--warning-text)' }}>DUP</span>}
                       </div>
                       <div style={{ display: 'flex', justifyContent: 'space-between', gap: 2 }}>
                         <button type="button" onClick={() => moveFrame(i, -1)} disabled={i === 0} title="Move Left" style={{ padding: 2 }}>
@@ -1306,7 +1306,7 @@ export default function MediaStudio({ products = [], initialProductId = '' }) {
                             onChange={e => replaceFrame(i, e.target.files?.[0])}
                           />
                         </label>
-                        <button type="button" onClick={() => removeFrame(i)} title="Remove Frame" style={{ padding: 2, color: '#fca5a5' }}>
+                        <button type="button" onClick={() => removeFrame(i)} title="Remove Frame" style={{ padding: 2, color: 'var(--danger-text)' }}>
                           <XCircle size={12} />
                         </button>
                         <button type="button" onClick={() => moveFrame(i, 1)} disabled={i === previewMedia.frames.length - 1} title="Move Right" style={{ padding: 2 }}>

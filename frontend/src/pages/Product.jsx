@@ -51,8 +51,9 @@ export default function Product() {
         setD(prodRes);
         const sets = mediaRes?.media || [];
         setMediaSets(sets);
-        const firstColor = prodRes?.product?.variants?.[0]
-          ? { name: prodRes.product.variants[0].name, hex: prodRes.product.variants[0].colorHex || '#141414' }
+        const firstVariant = prodRes?.product?.variants?.[0];
+        const firstColor = firstVariant
+          ? { name: firstVariant.name || firstVariant.variantId, hex: firstVariant.colorHex || '#141414' }
           : ARCHIVE_COLORS[0];
         setSelectedColor(firstColor);
       })
@@ -181,7 +182,7 @@ export default function Product() {
                 onClick={() => setActiveMediaTab('360')}
                 style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
               >
-                <RotateCw size={13} /> 360° View ({active360Media.frameCount}f)
+                <RotateCw size={13} /> Interactive View ({active360Media.frameCount}f)
               </button>
             )}
 
@@ -256,7 +257,7 @@ export default function Product() {
                 src={activeVideoMedia.videoUrl}
                 controls
                 playsInline
-                style={{ width: '100%', maxHeight: 560, background: '#080808' }}
+                style={{ width: '100%', maxHeight: 560, background: 'var(--bg-void)' }}
               />
             </div>
           ) : (
@@ -318,13 +319,13 @@ export default function Product() {
           <div style={{ display: 'flex', alignItems: 'center', gap: 14, fontFamily: 'var(--font-mono)', fontSize: 12, flexWrap: 'wrap' }}>
             <span style={{ color: 'var(--beige)' }}>★ {p.rating || 4.4} / 5.0</span>
             <span style={{ color: 'var(--border-strong)' }}>|</span>
-            <span style={{ color: p.stock > 0 ? 'var(--success)' : '#f87171' }}>
+            <span style={{ color: p.stock > 0 ? 'var(--success-text)' : 'var(--danger-text)' }}>
               {p.stock > 0 ? `IN STOCK (${p.stock} AVAILABLE)` : 'SOLD OUT'}
             </span>
             {active360Media && (
               <>
                 <span style={{ color: 'var(--border-strong)' }}>|</span>
-                <span style={{ color: 'var(--cream)' }}>360° VERIFIED</span>
+                <span style={{ color: 'var(--cream)' }}>STUDIO VERIFIED</span>
               </>
             )}
           </div>
@@ -360,29 +361,32 @@ export default function Product() {
             {p.description || 'Curated architectural product with verified stock and fast dispatch.'}
           </p>
 
-          {/* Color / Variant Swatches */}
+          {/* Available Product Colors / Finish */}
           <div>
             <div className="pdp-variant-label">
-              <span>Finish / Variant</span>
-              <span>{selectedColor.name}</span>
+              <span>Finish / Variant · Available Colors ({colorOptions.length})</span>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: 'var(--cream)' }}>
+                <span
+                  className="swatch-dot"
+                  style={{ width: 11, height: 11, background: selectedColor.hex, display: 'inline-block' }}
+                />
+                {selectedColor.name}
+              </span>
             </div>
             <div className="color-swatch-row">
               {colorOptions.map(color => {
-                const hasVariant360 = mediaSets.some(
-                  m => m.mediaType === '360_spin' && m.variantId?.toLowerCase() === color.name.toLowerCase()
-                );
+                const isSelected = selectedColor.name === color.name;
                 return (
                   <button
                     key={color.name}
                     type="button"
-                    className={`color-swatch-btn ${selectedColor.name === color.name ? 'selected' : ''}`}
+                    className={`color-swatch-btn ${isSelected ? 'selected' : ''}`}
                     onClick={() => setSelectedColor(color)}
+                    title={`Available color: ${color.name}`}
+                    aria-pressed={isSelected}
                   >
                     <span className="swatch-dot" style={{ background: color.hex }} />
                     <span>{color.name}</span>
-                    {hasVariant360 && (
-                      <span style={{ fontFamily: 'var(--font-mono)', fontSize: 9, color: 'var(--beige)' }}>360°</span>
-                    )}
                   </button>
                 );
               })}
@@ -469,11 +473,15 @@ export default function Product() {
                       <div>{p.brand || 'THE HOX'}</div>
                     </div>
                     <div>
+                      <div style={{ color: 'var(--beige)', fontSize: 11, fontFamily: 'var(--font-mono)' }}>AVAILABLE COLORS</div>
+                      <div>{colorOptions.map(c => c.name).join(', ')}</div>
+                    </div>
+                    <div>
                       <div style={{ color: 'var(--beige)', fontSize: 11, fontFamily: 'var(--font-mono)' }}>TAGS</div>
                       <div>{(p.tags || []).join(', ') || 'Curated, Verified'}</div>
                     </div>
                     <div>
-                      <div style={{ color: 'var(--beige)', fontSize: 11, fontFamily: 'var(--font-mono)' }}>360° MEDIA</div>
+                      <div style={{ color: 'var(--beige)', fontSize: 11, fontFamily: 'var(--font-mono)' }}>STUDIO MEDIA</div>
                       <div>{active360Media ? `${active360Media.frameCount} interactive frames` : 'Standard Gallery'}</div>
                     </div>
                   </div>

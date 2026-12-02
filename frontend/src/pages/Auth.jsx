@@ -104,7 +104,7 @@ export default function Auth({ mode }) {
               style={{
                 background: 'rgba(224, 82, 82, 0.14)',
                 border: '1px solid rgba(224, 82, 82, 0.45)',
-                color: '#fca5a5',
+                color: 'var(--danger-text)',
                 padding: '10px 12px',
                 borderRadius: 8,
                 fontSize: 13,

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { X, Minus, Plus, Trash2, ArrowRight, ShoppingBag, Tag } from 'lucide-react';
-import { useStore, ARCHIVE_SIZES } from '../store.jsx';
+import { useStore, ARCHIVE_SIZES, ARCHIVE_COLORS } from '../store.jsx';
 import { inr, getProductDiscount } from '../api.js';
 
 export default function BagDrawer() {
@@ -157,15 +157,27 @@ export default function BagDrawer() {
                             </option>
                           ))}
                         </select>
-                        <span
+                        <select
+                          aria-label="Color"
+                          value={item.color || (item.variants?.[0]?.name || 'Obsidian')}
+                          onChange={e => updateCartVariant(item.cartKey, { color: e.target.value })}
                           style={{
-                            fontFamily: 'var(--font-mono)',
+                            width: 'auto',
+                            padding: '3px 8px',
                             fontSize: 11,
-                            color: 'var(--text-muted)',
+                            fontFamily: 'var(--font-mono)',
+                            borderRadius: 6,
                           }}
                         >
-                          {item.color || 'Obsidian'}
-                        </span>
+                          {(item.variants?.length ? item.variants : ARCHIVE_COLORS).map(c => {
+                            const colorName = c.name || c.variantId;
+                            return (
+                              <option key={colorName} value={colorName}>
+                                {colorName}
+                              </option>
+                            );
+                          })}
+                        </select>
                       </div>
 
                       <div
@@ -237,7 +249,7 @@ export default function BagDrawer() {
                 </div>
               )}
               {couponErr && (
-                <div style={{ fontSize: 12, color: '#f87171', marginBottom: 8 }}>{couponErr}</div>
+                <div style={{ fontSize: 12, color: 'var(--danger-text)', marginBottom: 8 }}>{couponErr}</div>
               )}
 
               <div className="summary-row">

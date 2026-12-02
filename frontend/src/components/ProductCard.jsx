@@ -1,12 +1,15 @@
 import { Link } from 'react-router-dom';
 import { Heart, Eye } from 'lucide-react';
 import { inr, getProductDiscount } from '../api.js';
-import { useStore } from '../store.jsx';
+import { useStore, ARCHIVE_COLORS } from '../store.jsx';
 
 export default function ProductCard({ p }) {
   const { add, toggleWishlist, isInWishlist, setBagOpen } = useStore();
   const wishlisted = isInWishlist(p._id);
   const { mrp, discountPercent } = getProductDiscount(p);
+  const colors = p.variants?.length
+    ? p.variants.map(v => ({ name: v.name || v.variantId, hex: v.colorHex || '#141414' }))
+    : ARCHIVE_COLORS;
 
   return (
     <article className="archive-card">
@@ -53,6 +56,20 @@ export default function ProductCard({ p }) {
           <span className="price-current">{inr(p.price)}</span>
           {mrp > p.price && <span className="price-mrp">{inr(mrp)}</span>}
           {discountPercent > 0 && <span className="price-off">-{discountPercent}%</span>}
+        </div>
+
+        <div className="card-color-row" aria-label={`Available colors: ${colors.map(c => c.name).join(', ')}`}>
+          {colors.slice(0, 5).map(c => (
+            <span
+              key={c.name}
+              className="card-color-dot"
+              style={{ background: c.hex }}
+              title={c.name}
+            />
+          ))}
+          <span className="card-color-label">
+            {colors.length} {colors.length === 1 ? 'Color' : 'Colors'}
+          </span>
         </div>
 
         <button

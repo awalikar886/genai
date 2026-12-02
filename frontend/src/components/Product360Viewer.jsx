@@ -317,14 +317,14 @@ export default function Product360Viewer({
   const stageBg =
     background && background !== 'transparent'
       ? background
-      : 'radial-gradient(circle at 50% 35%, #231a14 0%, #111111 70%, #090807 100%)';
+      : 'var(--bg-stage)';
 
   return (
     <div
       ref={wrapRef}
       className={`pdp-viewer-stage ${isFullscreen ? 'viewer-fullscreen-modal' : ''}`}
       role="region"
-      aria-label={`Interactive 360 degree viewer for ${productName}`}
+      aria-label={`Interactive product viewer for ${productName}`}
       tabIndex={0}
       onKeyDown={handleKeyDown}
       style={
@@ -356,7 +356,7 @@ export default function Product360Viewer({
         <div className="pdp-viewer-hud-top">
           <span className="pdp-hud-badge">
             <RotateCw size={12} />
-            360° · Frame {total ? frameIdx + 1 : 0}/{total}
+            Angle · Frame {total ? frameIdx + 1 : 0}/{total}
           </span>
 
           <div style={{ display: 'flex', gap: 8 }}>
@@ -379,7 +379,7 @@ export default function Product360Viewer({
         {currentUrl ? (
           <img
             src={currentUrl}
-            alt={`${productName} 360 degree frame ${frameIdx + 1}`}
+            alt={`${productName} angle frame ${frameIdx + 1}`}
             draggable={false}
             onError={() => {
               setBrokenFrames(prev => {
@@ -399,7 +399,7 @@ export default function Product360Viewer({
             }}
           />
         ) : (
-          <div style={{ color: 'var(--text-muted)', fontSize: 13 }}>No 360° frames available</div>
+          <div style={{ color: 'var(--text-muted)', fontSize: 13 }}>No interactive frames available</div>
         )}
 
         {/* Swipe Instruction Overlay */}
@@ -412,7 +412,7 @@ export default function Product360Viewer({
               transform: 'translateX(-50%)',
               padding: '6px 14px',
               borderRadius: 9999,
-              background: 'rgba(8, 8, 8, 0.72)',
+              background: 'var(--bg-badge-overlay)',
               border: '1px solid var(--border-subtle)',
               fontFamily: 'var(--font-mono)',
               fontSize: 10,
@@ -422,14 +422,14 @@ export default function Product360Viewer({
               pointerEvents: 'none',
             }}
           >
-            ← Drag or Swipe to Rotate 360° →
+            ← Drag or Swipe to Rotate →
           </div>
         )}
       </div>
 
       {/* Frame Load Progress Bar */}
       {total > 1 && loadPct < 100 && (
-        <div style={{ height: 2, background: 'rgba(255,255,255,0.06)' }}>
+        <div style={{ height: 2, background: 'var(--bg-subtle-surface)' }}>
           <div
             style={{
               height: '100%',

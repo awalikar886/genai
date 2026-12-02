@@ -171,7 +171,7 @@ export default function Collection({ mode = 'collection' }) {
           style={{
             background: 'rgba(224, 82, 82, 0.14)',
             border: '1px solid rgba(224, 82, 82, 0.4)',
-            color: '#fca5a5',
+            color: 'var(--danger-text)',
             padding: 14,
             borderRadius: 10,
             marginBottom: 20,

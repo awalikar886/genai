@@ -130,15 +130,18 @@ export default function Cart() {
 
                     <select
                       aria-label="Select color"
-                      value={item.color || 'Obsidian'}
+                      value={item.color || (item.variants?.[0]?.name || 'Obsidian')}
                       onChange={e => updateCartVariant(item.cartKey, { color: e.target.value })}
                       style={{ width: 'auto', padding: '6px 12px', fontSize: 12 }}
                     >
-                      {ARCHIVE_COLORS.map(c => (
-                        <option key={c.name} value={c.name}>
-                          Tone: {c.name}
-                        </option>
-                      ))}
+                      {(item.variants?.length ? item.variants : ARCHIVE_COLORS).map(c => {
+                        const colorName = c.name || c.variantId;
+                        return (
+                          <option key={colorName} value={colorName}>
+                            Color: {colorName}
+                          </option>
+                        );
+                      })}
                     </select>
                   </div>
 
@@ -208,7 +211,7 @@ export default function Cart() {
               ✓ Promo voucher applied — {inr(discountAmount)} deducted
             </div>
           )}
-          {err && <div style={{ fontSize: 12, color: '#f87171' }}>{err}</div>}
+          {err && <div style={{ fontSize: 12, color: 'var(--danger-text)' }}>{err}</div>}
 
           <div>
             <div className="summary-row">

@@ -103,7 +103,7 @@ export default function Home() {
             style={{
               background: 'rgba(201, 37, 37, 0.16)',
               border: '1px solid rgba(201, 37, 37, 0.45)',
-              color: '#fca5a5',
+              color: 'var(--danger-text)',
               padding: '14px 18px',
               borderRadius: 12,
               marginBottom: 28,

@@ -37,6 +37,22 @@ export function StoreProvider({ children }) {
   const [toast, setToast] = useState(null);
   const [bagOpen, setBagOpen] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(false);
+  const [theme, setTheme] = useState(() => {
+    const saved = localStorage.getItem('theme');
+    return saved === 'light' || saved === 'dark' ? saved : 'dark';
+  });
+
+  useEffect(() => {
+    localStorage.setItem('theme', theme);
+    document.documentElement.setAttribute('data-theme', theme);
+    document.documentElement.style.colorScheme = theme;
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', theme === 'light' ? '#f7f3ec' : '#080808');
+  }, [theme]);
+
+  const toggleTheme = useCallback(() => {
+    setTheme(prev => (prev === 'dark' ? 'light' : 'dark'));
+  }, []);
 
   useEffect(() => {
     localStorage.setItem('cart', JSON.stringify(cart));
@@ -82,7 +98,8 @@ export function StoreProvider({ children }) {
 
   const add = (p, qty = 1, options = {}) => {
     const size = options.size || 'M';
-    const color = options.color || 'Obsidian';
+    const fallbackColor = p.variants?.[0]?.name || p.variants?.[0]?.variantId || 'Obsidian';
+    const color = options.color || fallbackColor;
     const key = makeKey(p._id, size, color);
 
     setCart(c => {
@@ -104,6 +121,7 @@ export function StoreProvider({ children }) {
           price: p.price,
           image: p.image,
           stock: p.stock ?? 99,
+          variants: p.variants?.length ? p.variants : undefined,
           size,
           color,
           qty,
@@ -180,6 +198,8 @@ export function StoreProvider({ children }) {
         setBagOpen,
         soundEnabled,
         toggleSound,
+        theme,
+        toggleTheme,
       }}
     >
       {children}
