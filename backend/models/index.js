@@ -8,6 +8,15 @@ const User = model(
       email: { type: String, required: true, unique: true, lowercase: true },
       password: { type: String, required: true },
       role: { type: String, enum: ['user', 'admin'], default: 'user' },
+      chatMemory: {
+        preferredName: String,
+        preferredSize: String,
+        favoriteColors: [String],
+        favoriteCategories: [String],
+        budgetMax: Number,
+        notes: [String],
+        updatedAt: Date,
+      },
     },
     { timestamps: true }
   )

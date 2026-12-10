@@ -1,38 +1,99 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Sparkles, X, Send, ArrowUpRight } from 'lucide-react';
+import { Sparkles, X, Send, ArrowUpRight, RotateCcw } from 'lucide-react';
 import { api, inr } from '../api.js';
 import { useStore } from '../store.jsx';
 
 const SUGGESTIONS = [
-  'Suggest trending hoodies under ₹4,000',
+  'Hey! What hoodies do you recommend under ₹4,000?',
   'Best outerwear jackets for winter',
   'Where is my recent order?',
-  'Show relaxed shirts & denim',
+  "I'm bored — surprise me",
 ];
 
+const CHAT_MSGS_KEY = 'hox_chat_msgs';
+const CHAT_MEM_KEY = 'hox_chat_memory';
+
+function loadJson(key, fallback) {
+  try {
+    return JSON.parse(localStorage.getItem(key)) ?? fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function makeWelcome(user) {
+  const first = user?.name ? user.name.split(' ')[0] : '';
+  return {
+    role: 'assistant',
+    content: first
+      ? `Hey ${first}! Looking for a specific outfit or vibe today, or just browsing around?`
+      : 'Hey! Looking for a specific outfit or vibe today, or just browsing around?',
+  };
+}
+
 export default function Chat() {
-  const { token } = useStore();
+  const { token, user } = useStore();
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
-  const [msgs, setMsgs] = useState([
-    {
-      role: 'assistant',
-      content: 'Welcome to THE HOX Concierge. Ask for tailored outfit curation, budget picks, or live order tracking.',
-    },
-  ]);
+  const [memory, setMemory] = useState(() => loadJson(CHAT_MEM_KEY, {}));
+  const [msgs, setMsgs] = useState(() => {
+    const saved = loadJson(CHAT_MSGS_KEY, null);
+    return Array.isArray(saved) && saved.length ? saved : [makeWelcome(user)];
+  });
   const endRef = useRef();
+  const inputRef = useRef();
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(CHAT_MSGS_KEY, JSON.stringify(msgs.slice(-30)));
+    } catch {}
+  }, [msgs]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(CHAT_MEM_KEY, JSON.stringify(memory || {}));
+    } catch {}
+  }, [memory]);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [msgs, open]);
+  }, [msgs, open, busy]);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const t = setTimeout(() => inputRef.current?.focus(), 60);
+    const onKey = e => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      clearTimeout(t);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [open]);
+
+  const resetChat = async () => {
+    setMsgs([makeWelcome(user)]);
+    setMemory({});
+    try {
+      localStorage.removeItem(CHAT_MSGS_KEY);
+      localStorage.removeItem(CHAT_MEM_KEY);
+      if (token) {
+        await api('/chat/memory', { method: 'DELETE', token });
+      }
+    } catch {}
+  };
 
   const send = async text => {
     text = (text ?? input).trim();
     if (!text || busy) return;
 
-    const history = msgs.slice(1).map(({ role, content }) => ({ role, content }));
+    const history = msgs.slice(1).slice(-12).map(({ role, content }) => ({ role, content }));
+    const lastProductMsg = [...msgs].reverse().find(m => Array.isArray(m.products) && m.products.length > 0);
+    const lastProductIds = lastProductMsg ? lastProductMsg.products.map(p => p._id) : [];
+
     setMsgs(m => [...m, { role: 'user', content: text }]);
     setInput('');
     setBusy(true);
@@ -41,8 +102,9 @@ export default function Chat() {
       const d = await api('/chat', {
         method: 'POST',
         token,
-        body: { message: text, history },
+        body: { message: text, history, memory, lastProductIds },
       });
+      if (d.memory) setMemory(d.memory);
       setMsgs(m => [
         ...m,
         {
@@ -56,7 +118,7 @@ export default function Chat() {
         ...m,
         {
           role: 'assistant',
-          content: 'Unable to reach concierge: ' + e.message,
+          content: "Sorry, I couldn't connect right now (" + e.message + '). Try again in a moment!',
         },
       ]);
     } finally {
@@ -70,7 +132,7 @@ export default function Chat() {
         type="button"
         className="archive-chat-fab"
         onClick={() => setOpen(true)}
-        aria-label="Open Archive AI Concierge"
+        aria-label="Open HOX AI Concierge"
       >
         <span className="archive-chat-dot" />
         <span>HOX AI</span>
@@ -80,7 +142,7 @@ export default function Chat() {
   }
 
   return (
-    <div className="archive-chat-window" role="dialog" aria-label="Archive AI Concierge">
+    <div className="archive-chat-window" role="dialog" aria-label="HOX AI Concierge">
       <div className="archive-chat-head">
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <span className="archive-chat-dot" />
@@ -89,18 +151,29 @@ export default function Chat() {
               HOX CONCIERGE
             </div>
             <div style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: 'var(--beige)', opacity: 0.75 }}>
-              LIVE CATALOG CURATION
+              CONVERSATIONAL STYLIST
             </div>
           </div>
         </div>
-        <button
-          type="button"
-          onClick={() => setOpen(false)}
-          style={{ color: 'var(--cream)', padding: 4 }}
-          aria-label="Close Chat"
-        >
-          <X size={16} />
-        </button>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+          <button
+            type="button"
+            onClick={resetChat}
+            style={{ color: 'var(--text-muted)', padding: 4 }}
+            aria-label="Start new conversation"
+            title="New conversation & clear memory"
+          >
+            <RotateCcw size={14} />
+          </button>
+          <button
+            type="button"
+            onClick={() => setOpen(false)}
+            style={{ color: 'var(--cream)', padding: 4 }}
+            aria-label="Close Chat"
+          >
+            <X size={16} />
+          </button>
+        </div>
       </div>
 
       <div className="archive-chat-body">
@@ -154,6 +227,23 @@ export default function Chat() {
                       <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--beige)', marginTop: 2 }}>
                         {inr(p.price)} · ★ {p.rating || 4.2}
                       </div>
+                      {p.variants?.length > 0 && (
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 4, marginTop: 4 }}>
+                          {p.variants.slice(0, 4).map(v => (
+                            <span
+                              key={v.name || v.variantId}
+                              title={v.name || v.variantId}
+                              style={{
+                                width: 8,
+                                height: 8,
+                                borderRadius: '50%',
+                                background: v.colorHex || '#141414',
+                                border: '1px solid var(--swatch-border)',
+                              }}
+                            />
+                          ))}
+                        </div>
+                      )}
                     </div>
                     <ArrowUpRight size={14} style={{ color: 'var(--beige)' }} />
                   </Link>
@@ -166,7 +256,7 @@ export default function Chat() {
         {msgs.length === 1 && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 4 }}>
             <span style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: 'var(--text-muted)', letterSpacing: '0.12em' }}>
-              SUGGESTED PROMPTS
+              TRY ASKING
             </span>
             {SUGGESTIONS.map(s => (
               <button
@@ -190,8 +280,10 @@ export default function Chat() {
         )}
 
         {busy && (
-          <div style={{ fontSize: 12, color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>
-            Curating pieces...
+          <div className="chat-typing" aria-label="Typing">
+            <span />
+            <span />
+            <span />
           </div>
         )}
         <div ref={endRef} />
@@ -211,9 +303,10 @@ export default function Chat() {
         }}
       >
         <input
+          ref={inputRef}
           value={input}
           onChange={e => setInput(e.target.value)}
-          placeholder="Ask about pieces, budget, orders..."
+          placeholder="Chat, ask about fit, colors, orders..."
           style={{ borderRadius: 9999, padding: '9px 14px', fontSize: 12 }}
         />
         <button
