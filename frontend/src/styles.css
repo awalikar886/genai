@@ -2141,6 +2141,7 @@ select option {
   .nav-brand-sub {
     display: none;
   }
+  .hide-mobile,
   .glass-pill-btn .hide-mobile {
     display: none;
   }
