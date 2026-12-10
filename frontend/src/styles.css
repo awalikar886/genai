@@ -2064,6 +2064,45 @@ select option {
   }
 }
 
+.chat-compare-wrap {
+  width: 96%;
+  overflow-x: auto;
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  background: var(--bg-subtle-surface);
+}
+
+.chat-compare-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11px;
+  text-align: left;
+}
+
+.chat-compare-table th,
+.chat-compare-table td {
+  padding: 7px 9px;
+  border-bottom: 1px solid var(--border-subtle);
+  color: var(--cream);
+  vertical-align: top;
+}
+
+.chat-compare-table th {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--beige);
+  background: var(--bg-void);
+}
+
+.chat-compare-label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
 /* ==========================================================================
    LUXURY FOOTER
    ========================================================================== */

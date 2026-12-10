@@ -1,18 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Sparkles, X, Send, ArrowUpRight, RotateCcw } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import { Sparkles, X, Send, ArrowUpRight, RotateCcw, ShoppingBag, Check } from 'lucide-react';
 import { api, inr } from '../api.js';
 import { useStore } from '../store.jsx';
 
 const SUGGESTIONS = [
-  'Hey! What hoodies do you recommend under ₹4,000?',
-  'Best outerwear jackets for winter',
+  'Suggest winter outerwear under ₹9,000',
+  'Compare your top two hoodies',
+  "What's in my bag right now?",
   'Where is my recent order?',
-  "I'm bored — surprise me",
 ];
 
 const CHAT_MSGS_KEY = 'hox_chat_msgs';
 const CHAT_MEM_KEY = 'hox_chat_memory';
+const CHAT_DISC_KEY = 'hox_chat_discovery';
 
 function loadJson(key, fallback) {
   try {
@@ -27,17 +28,20 @@ function makeWelcome(user) {
   return {
     role: 'assistant',
     content: first
-      ? `Hey ${first}! Looking for a specific outfit or vibe today, or just browsing around?`
-      : 'Hey! Looking for a specific outfit or vibe today, or just browsing around?',
+      ? `Hey ${first}! Looking for a specific piece, comparing options, or checking an order today?`
+      : 'Hey! Looking for a specific piece, comparing options, or checking an order today?',
   };
 }
 
 export default function Chat() {
-  const { token, user } = useStore();
+  const { token, user, cart, add, setQty, setBagOpen, showToast } = useStore();
+  const nav = useNavigate();
+
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
   const [memory, setMemory] = useState(() => loadJson(CHAT_MEM_KEY, {}));
+  const [discovery, setDiscovery] = useState(() => loadJson(CHAT_DISC_KEY, {}));
   const [msgs, setMsgs] = useState(() => {
     const saved = loadJson(CHAT_MSGS_KEY, null);
     return Array.isArray(saved) && saved.length ? saved : [makeWelcome(user)];
@@ -56,6 +60,12 @@ export default function Chat() {
       localStorage.setItem(CHAT_MEM_KEY, JSON.stringify(memory || {}));
     } catch {}
   }, [memory]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(CHAT_DISC_KEY, JSON.stringify(discovery || {}));
+    } catch {}
+  }, [discovery]);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -77,13 +87,65 @@ export default function Chat() {
   const resetChat = async () => {
     setMsgs([makeWelcome(user)]);
     setMemory({});
+    setDiscovery({});
     try {
       localStorage.removeItem(CHAT_MSGS_KEY);
       localStorage.removeItem(CHAT_MEM_KEY);
+      localStorage.removeItem(CHAT_DISC_KEY);
       if (token) {
         await api('/chat/memory', { method: 'DELETE', token });
       }
     } catch {}
+  };
+
+  const resolvePendingAction = async (msgIdx, action, accepted) => {
+    setMsgs(prev =>
+      prev.map((m, idx) => (idx === msgIdx ? { ...m, actionHandled: accepted ? 'confirmed' : 'dismissed' } : m))
+    );
+    if (!accepted) {
+      setMsgs(prev => [...prev, { role: 'assistant', content: 'No problem — skipped that. What would you like to do instead?' }]);
+      return;
+    }
+
+    try {
+      if (action.type === 'add_to_cart' && action.product) {
+        add(action.product, action.qty || 1, { size: action.size || 'M', color: action.color });
+        setBagOpen(true);
+        setMsgs(prev => [
+          ...prev,
+          {
+            role: 'assistant',
+            content: `Added ${action.qty || 1} × ${action.product.name} (${action.size || 'M'} · ${action.color}) to your bag.`,
+          },
+        ]);
+      } else if (action.type === 'remove_from_cart') {
+        setQty(action.cartKey || action.productId, 0);
+        showToast(`Removed ${action.productName} from Bag`, 'info');
+        setMsgs(prev => [...prev, { role: 'assistant', content: `Removed ${action.productName} from your bag.` }]);
+      } else if (action.type === 'update_qty') {
+        setQty(action.cartKey, action.qty);
+        showToast(`Updated ${action.productName} quantity to ${action.qty}`, 'success');
+        setMsgs(prev => [...prev, { role: 'assistant', content: `Updated ${action.productName} quantity to ${action.qty}.` }]);
+      } else if (action.type === 'cancel_order') {
+        await api(`/orders/${action.orderId}/cancel`, { method: 'PUT', token });
+        showToast(`Order #${action.orderCode} cancelled`, 'info');
+        setMsgs(prev => [
+          ...prev,
+          {
+            role: 'assistant',
+            content: `Confirmed — order #${action.orderCode} has been cancelled and the items were returned to stock.`,
+          },
+        ]);
+      } else if (action.type === 'navigate' && action.path) {
+        setOpen(false);
+        nav(action.path);
+      }
+    } catch (e) {
+      setMsgs(prev => [
+        ...prev,
+        { role: 'assistant', content: `Couldn't complete that action: ${e.message}` },
+      ]);
+    }
   };
 
   const send = async text => {
@@ -93,6 +155,15 @@ export default function Chat() {
     const history = msgs.slice(1).slice(-12).map(({ role, content }) => ({ role, content }));
     const lastProductMsg = [...msgs].reverse().find(m => Array.isArray(m.products) && m.products.length > 0);
     const lastProductIds = lastProductMsg ? lastProductMsg.products.map(p => p._id) : [];
+    const cartSummary = cart.map(i => ({
+      _id: i._id,
+      cartKey: i.cartKey,
+      name: i.name,
+      price: i.price,
+      qty: i.qty,
+      size: i.size,
+      color: i.color,
+    }));
 
     setMsgs(m => [...m, { role: 'user', content: text }]);
     setInput('');
@@ -102,15 +173,18 @@ export default function Chat() {
       const d = await api('/chat', {
         method: 'POST',
         token,
-        body: { message: text, history, memory, lastProductIds },
+        body: { message: text, history, memory, discovery, cartSummary, lastProductIds },
       });
       if (d.memory) setMemory(d.memory);
+      if (d.discovery) setDiscovery(d.discovery);
       setMsgs(m => [
         ...m,
         {
           role: 'assistant',
           content: d.reply,
           products: d.products,
+          comparison: d.comparison,
+          pendingAction: d.pendingAction,
         },
       ]);
     } catch (e) {
@@ -151,7 +225,7 @@ export default function Chat() {
               HOX CONCIERGE
             </div>
             <div style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: 'var(--beige)', opacity: 0.75 }}>
-              CONVERSATIONAL STYLIST
+              SHOPPING &amp; SUPPORT EXPERT
             </div>
           </div>
         </div>
@@ -189,13 +263,62 @@ export default function Chat() {
           >
             <div className={`chat-msg ${m.role}`}>{m.content}</div>
 
+            {/* Side-by-side comparison table */}
+            {m.comparison && m.comparison.products?.length >= 2 && (
+              <div className="chat-compare-wrap">
+                <table className="chat-compare-table">
+                  <thead>
+                    <tr>
+                      <th>Spec</th>
+                      {m.comparison.products.map(cp => (
+                        <th key={cp._id}>{cp.name}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {m.comparison.rows.map(row => (
+                      <tr key={row.label}>
+                        <td className="chat-compare-label">{row.label}</td>
+                        {row.values.map((val, vi) => (
+                          <td key={vi}>{val}</td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+
+            {/* Confirmation / Action buttons */}
+            {m.pendingAction && !m.actionHandled && (
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', maxWidth: '92%' }}>
+                <button
+                  type="button"
+                  className="btn-luxury-primary"
+                  style={{ padding: '7px 14px', fontSize: 10 }}
+                  onClick={() => resolvePendingAction(i, m.pendingAction, true)}
+                >
+                  <Check size={12} /> {m.pendingAction.label || 'Confirm'}
+                </button>
+                {m.pendingAction.type !== 'navigate' && (
+                  <button
+                    type="button"
+                    className="btn-luxury-outline"
+                    style={{ padding: '7px 12px', fontSize: 10 }}
+                    onClick={() => resolvePendingAction(i, m.pendingAction, false)}
+                  >
+                    Cancel
+                  </button>
+                )}
+              </div>
+            )}
+
+            {/* Recommended product cards */}
             {m.products && m.products.length > 0 && (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 6, width: '92%' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 6, width: '94%' }}>
                 {m.products.map(p => (
-                  <Link
+                  <div
                     key={p._id}
-                    to={`/product/${p._id}`}
-                    onClick={() => setOpen(false)}
                     style={{
                       display: 'flex',
                       gap: 10,
@@ -206,47 +329,78 @@ export default function Chat() {
                       padding: 8,
                     }}
                   >
-                    <img
-                      src={p.image}
-                      alt={p.name}
-                      style={{ width: 44, height: 52, borderRadius: 6, objectFit: 'cover' }}
-                    />
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <div
+                    <Link
+                      to={`/product/${p._id}`}
+                      onClick={() => setOpen(false)}
+                      style={{ display: 'flex', gap: 10, alignItems: 'center', flex: 1, minWidth: 0 }}
+                    >
+                      <img
+                        src={p.image}
+                        alt={p.name}
+                        style={{ width: 44, height: 52, borderRadius: 6, objectFit: 'cover', flexShrink: 0 }}
+                      />
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        <div
+                          style={{
+                            fontSize: 12,
+                            fontWeight: 600,
+                            color: 'var(--cream)',
+                            whiteSpace: 'nowrap',
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis',
+                          }}
+                        >
+                          {p.name}
+                        </div>
+                        <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--beige)', marginTop: 2 }}>
+                          {inr(p.price)} · ★ {p.rating || 4.2}
+                        </div>
+                        {p.variants?.length > 0 && (
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 4, marginTop: 4 }}>
+                            {p.variants.slice(0, 4).map(v => (
+                              <span
+                                key={v.name || v.variantId}
+                                title={v.name || v.variantId}
+                                style={{
+                                  width: 8,
+                                  height: 8,
+                                  borderRadius: '50%',
+                                  background: v.colorHex || '#141414',
+                                  border: '1px solid var(--swatch-border)',
+                                }}
+                              />
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                      <ArrowUpRight size={14} style={{ color: 'var(--beige)', flexShrink: 0 }} />
+                    </Link>
+                    {p.stock > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          add(p, 1);
+                          setBagOpen(true);
+                        }}
+                        title={`Add ${p.name} to Bag`}
+                        aria-label={`Add ${p.name} to Bag`}
                         style={{
-                          fontSize: 12,
-                          fontWeight: 600,
+                          padding: '6px 9px',
+                          borderRadius: 9999,
+                          border: '1px solid var(--border-strong)',
                           color: 'var(--cream)',
-                          whiteSpace: 'nowrap',
-                          overflow: 'hidden',
-                          textOverflow: 'ellipsis',
+                          fontSize: 10,
+                          fontFamily: 'var(--font-mono)',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: 4,
+                          flexShrink: 0,
                         }}
                       >
-                        {p.name}
-                      </div>
-                      <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--beige)', marginTop: 2 }}>
-                        {inr(p.price)} · ★ {p.rating || 4.2}
-                      </div>
-                      {p.variants?.length > 0 && (
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 4, marginTop: 4 }}>
-                          {p.variants.slice(0, 4).map(v => (
-                            <span
-                              key={v.name || v.variantId}
-                              title={v.name || v.variantId}
-                              style={{
-                                width: 8,
-                                height: 8,
-                                borderRadius: '50%',
-                                background: v.colorHex || '#141414',
-                                border: '1px solid var(--swatch-border)',
-                              }}
-                            />
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                    <ArrowUpRight size={14} style={{ color: 'var(--beige)' }} />
-                  </Link>
+                        <ShoppingBag size={11} /> +
+                      </button>
+                    )}
+                  </div>
                 ))}
               </div>
             )}
@@ -306,7 +460,7 @@ export default function Chat() {
           ref={inputRef}
           value={input}
           onChange={e => setInput(e.target.value)}
-          placeholder="Chat, ask about fit, colors, orders..."
+          placeholder="Ask, compare, manage bag or orders..."
           style={{ borderRadius: 9999, padding: '9px 14px', fontSize: 12 }}
         />
         <button
