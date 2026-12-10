@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { X, Minus, Plus, Trash2, ArrowRight, ShoppingBag, Tag } from 'lucide-react';
 import { useStore, ARCHIVE_SIZES, ARCHIVE_COLORS } from '../store.jsx';
@@ -10,6 +10,20 @@ export default function BagDrawer() {
   const [couponApplied, setCouponApplied] = useState(false);
   const [couponErr, setCouponErr] = useState('');
   const nav = useNavigate();
+
+  useEffect(() => {
+    if (!bagOpen) return undefined;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKey = e => {
+      if (e.key === 'Escape') setBagOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [bagOpen, setBagOpen]);
 
   if (!bagOpen) return null;
 

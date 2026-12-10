@@ -15,11 +15,16 @@ export default function SearchOverlay({ open, onClose }) {
   useEffect(() => {
     if (open) {
       setTimeout(() => inputRef.current?.focus(), 60);
+      const onKey = e => {
+        if (e.key === 'Escape') onClose();
+      };
+      window.addEventListener('keydown', onKey);
+      return () => window.removeEventListener('keydown', onKey);
     } else {
       setQuery('');
       setResults([]);
     }
-  }, [open]);
+  }, [open, onClose]);
 
   useEffect(() => {
     if (!open) return;

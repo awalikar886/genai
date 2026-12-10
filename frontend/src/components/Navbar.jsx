@@ -39,6 +39,20 @@ export default function Navbar({ onOpenSearch }) {
   }, [location.pathname, location.search]);
 
   useEffect(() => {
+    if (!menuOpen) return undefined;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKeyDown = e => {
+      if (e.key === 'Escape') setMenuOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [menuOpen]);
+
+  useEffect(() => {
     api('/products/categories')
       .then(setCategories)
       .catch(() => {});
@@ -53,10 +67,10 @@ export default function Navbar({ onOpenSearch }) {
     <>
       <header className={`floating-nav ${scrolled || location.pathname !== '/' ? 'scrolled' : ''}`}>
         {/* Left Cluster: Hamburger Menu & Search */}
-        <div className="nav-cluster">
+        <div className="nav-cluster nav-cluster-left">
           <button
             type="button"
-            className="glass-pill-btn"
+            className="glass-pill-btn glass-mobile-icon"
             onClick={() => {
               archiveAudio.playTone(440, 0.07, 0.025);
               setMenuOpen(true);
@@ -88,10 +102,10 @@ export default function Navbar({ onOpenSearch }) {
         </Link>
 
         {/* Right Cluster: Theme Mode, Sound Toggle, Account/Wishlist, Bag */}
-        <div className="nav-cluster">
+        <div className="nav-cluster nav-cluster-right">
           <button
             type="button"
-            className="glass-pill-btn"
+            className="glass-pill-btn glass-mobile-icon"
             onClick={() => {
               archiveAudio.playTone(540, 0.08, 0.025);
               toggleTheme();
@@ -105,13 +119,13 @@ export default function Navbar({ onOpenSearch }) {
 
           <button
             type="button"
-            className="glass-pill-btn"
+            className="glass-pill-btn glass-mobile-icon"
             onClick={toggleSound}
             aria-label={soundEnabled ? 'Mute Boutique Audio' : 'Enable Boutique Audio'}
             title={soundEnabled ? 'Mute Soundscape' : 'Play Boutique Soundscape'}
           >
             {soundEnabled ? <Volume2 size={15} strokeWidth={1.75} /> : <VolumeX size={15} strokeWidth={1.75} />}
-            <span className={`sound-bars ${soundEnabled ? 'active' : ''}`} aria-hidden="true">
+            <span className={`sound-bars hide-mobile ${soundEnabled ? 'active' : ''}`} aria-hidden="true">
               <span />
               <span />
               <span />

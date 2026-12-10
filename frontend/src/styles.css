@@ -138,11 +138,13 @@ body {
   -moz-osx-font-smoothing: grayscale;
   overflow-x: hidden;
   scroll-behavior: smooth;
+  transition: background-color 0.32s var(--ease-luxury), color 0.24s ease;
 }
 
 a {
   color: inherit;
   text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
 button {
@@ -151,6 +153,8 @@ button {
   border: none;
   background: transparent;
   color: inherit;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
 }
 
 input,
@@ -271,11 +275,12 @@ select option {
   right: 0;
   z-index: 900;
   padding: calc(16px + env(safe-area-inset-top, 0px)) 28px 14px;
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  justify-content: space-between;
+  gap: 12px;
   pointer-events: none;
-  transition: background 0.35s ease, border-color 0.35s ease;
+  transition: background 0.35s ease, border-color 0.35s ease, backdrop-filter 0.35s ease;
 }
 
 .floating-nav.scrolled {
@@ -289,6 +294,15 @@ select option {
   align-items: center;
   gap: 10px;
   pointer-events: auto;
+  min-width: 0;
+}
+
+.nav-cluster-left {
+  justify-self: start;
+}
+
+.nav-cluster-right {
+  justify-self: end;
 }
 
 .glass-pill-btn {
@@ -308,13 +322,17 @@ select option {
   font-weight: 500;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  transition: all 0.25s var(--ease-luxury);
+  transition: transform 0.22s var(--ease-luxury), border-color 0.22s ease, background 0.22s ease;
 }
 
 .glass-pill-btn:hover {
   border-color: var(--beige);
   background: var(--bg-glass-hover);
   transform: translateY(-1px);
+}
+
+.glass-pill-btn:active {
+  transform: scale(0.96);
 }
 
 .glass-icon-btn {
@@ -343,21 +361,29 @@ select option {
 }
 
 .nav-brand-center {
+  grid-column: 2;
+  justify-self: center;
   pointer-events: auto;
   display: flex;
   flex-direction: column;
   align-items: center;
+  text-align: center;
   gap: 2px;
   padding: 6px 18px;
   border-radius: var(--radius-pill);
   background: var(--bg-brand-pill);
   backdrop-filter: blur(12px);
   border: 1px solid var(--border-subtle);
-  transition: all 0.3s ease;
+  transition: transform 0.25s var(--ease-luxury), border-color 0.25s ease, background 0.25s ease;
 }
 
 .nav-brand-center:hover {
   border-color: var(--border-strong);
+  transform: translateY(-1px);
+}
+
+.nav-brand-center:active {
+  transform: scale(0.98);
 }
 
 .nav-brand-title {
@@ -365,16 +391,20 @@ select option {
   font-weight: 800;
   font-size: 14px;
   letter-spacing: 0.26em;
+  padding-left: 0.26em;
   color: var(--cream);
   line-height: 1;
+  white-space: nowrap;
 }
 
 .nav-brand-sub {
   font-family: var(--font-mono);
   font-size: 9px;
   letter-spacing: 0.22em;
+  padding-left: 0.22em;
   color: var(--beige);
   opacity: 0.75;
+  white-space: nowrap;
 }
 
 .sound-bars {
@@ -420,8 +450,10 @@ select option {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: calc(24px + env(safe-area-inset-top, 0px)) 36px calc(32px + env(safe-area-inset-bottom, 0px));
-  animation: fadeSlideIn 0.35s var(--ease-luxury);
+  animation: fadeSlideIn 0.3s var(--ease-luxury);
 }
 
 @keyframes fadeSlideIn {
@@ -557,6 +589,7 @@ select option {
   font-family: var(--font-mono);
   font-size: 11px;
   letter-spacing: 0.34em;
+  padding-left: 0.34em;
   text-transform: uppercase;
   color: var(--beige);
   opacity: 0.78;
@@ -568,6 +601,7 @@ select option {
   font-weight: 800;
   font-size: clamp(34px, 6.2vw, 84px);
   letter-spacing: 0.28em;
+  padding-left: 0.28em;
   color: var(--showroom-title);
   text-shadow: var(--showroom-title-shadow);
   margin: 0;
@@ -827,7 +861,16 @@ select option {
   gap: 24px;
   overflow-x: auto;
   padding: 20px 20px 28px;
-  scroll-snap-type: x mandatory;
+  scroll-snap-type: x proximity;
+  scroll-behavior: smooth;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  outline: none;
+}
+
+.fallback-rail-bar.dragging {
+  scroll-snap-type: none;
+  scroll-behavior: auto;
 }
 
 .fallback-garment-card {
@@ -837,15 +880,19 @@ select option {
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
   overflow: hidden;
-  transform: scale(0.96);
-  transition: transform 0.35s var(--ease-luxury), border-color 0.25s ease;
+  opacity: 0.88;
+  transform: scale(0.95);
+  will-change: transform;
+  transition: transform 0.38s var(--ease-luxury), border-color 0.25s ease, box-shadow 0.38s var(--ease-luxury), opacity 0.32s ease;
 }
 
 .fallback-garment-card.is-center {
+  opacity: 1;
   transform: translateY(-10px) scale(1.04);
 }
 
 .fallback-garment-card:hover {
+  opacity: 1;
   transform: translateY(-8px) scale(1.02);
   border-color: var(--beige);
 }
@@ -855,6 +902,11 @@ select option {
   height: 245px;
   object-fit: cover;
   display: block;
+  transition: transform 0.55s var(--ease-luxury);
+}
+
+.fallback-garment-card:hover img {
+  transform: scale(1.03);
 }
 
 /* ==========================================================================
@@ -871,6 +923,18 @@ select option {
   max-width: 1360px;
   margin: 0 auto;
   padding: calc(96px + env(safe-area-inset-top, 0px)) 28px 80px;
+  animation: pageFadeIn 0.32s var(--ease-luxury);
+}
+
+@keyframes pageFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .editorial-header {
@@ -1478,13 +1542,17 @@ select option {
   font-weight: 700;
   letter-spacing: 0.16em;
   text-transform: uppercase;
-  transition: all 0.25s var(--ease-luxury);
+  transition: transform 0.22s var(--ease-luxury), background 0.22s ease, box-shadow 0.25s ease;
 }
 
 .btn-luxury-primary:hover:not(:disabled) {
   background: var(--white);
   transform: translateY(-1px);
   box-shadow: var(--shadow-soft);
+}
+
+.btn-luxury-primary:active:not(:disabled) {
+  transform: scale(0.97);
 }
 
 .btn-luxury-primary:disabled {
@@ -1505,12 +1573,17 @@ select option {
   font-weight: 600;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  transition: all 0.25s ease;
+  transition: transform 0.22s var(--ease-luxury), border-color 0.22s ease, background 0.22s ease;
 }
 
 .btn-luxury-outline:hover:not(:disabled) {
   border-color: var(--white);
   background: var(--bg-subtle-hover);
+  transform: translateY(-1px);
+}
+
+.btn-luxury-outline:active:not(:disabled) {
+  transform: scale(0.97);
 }
 
 /* Accordion */
@@ -1554,6 +1627,12 @@ select option {
   backdrop-filter: blur(8px);
   display: flex;
   justify-content: flex-end;
+  animation: backdropFadeIn 0.25s ease;
+}
+
+@keyframes backdropFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 .bag-drawer {
@@ -1575,6 +1654,7 @@ select option {
 .bag-items-scroll {
   flex: 1;
   overflow-y: auto;
+  overscroll-behavior: contain;
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -1674,17 +1754,32 @@ select option {
   justify-content: center;
   padding: 24px;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  animation: backdropFadeIn 0.22s ease;
 }
 
 .checkout-modal-card {
   width: min(1080px, 100%);
   max-height: 92dvh;
   overflow-y: auto;
+  overscroll-behavior: contain;
   background: var(--bg-void);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-lg);
   padding: 32px;
   box-shadow: var(--shadow-editorial);
+  animation: modalRiseIn 0.3s var(--ease-luxury);
+}
+
+@keyframes modalRiseIn {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 
 /* ==========================================================================
@@ -1885,6 +1980,7 @@ select option {
   flex-direction: column;
   overflow: hidden;
   box-shadow: var(--shadow-editorial);
+  animation: modalRiseIn 0.28s var(--ease-luxury);
 }
 
 .archive-chat-head {
@@ -1899,6 +1995,7 @@ select option {
 .archive-chat-body {
   flex: 1;
   overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 16px;
   display: flex;
   flex-direction: column;
@@ -2018,6 +2115,7 @@ select option {
 @media (max-width: 720px) {
   .floating-nav {
     padding: calc(10px + env(safe-area-inset-top, 0px)) 12px 8px;
+    gap: 6px;
   }
   .nav-cluster {
     gap: 6px;
@@ -2026,16 +2124,19 @@ select option {
     height: 36px;
     padding: 0 11px;
   }
-  .glass-icon-btn {
+  .glass-icon-btn,
+  .glass-mobile-icon {
     width: 36px;
     height: 36px;
+    padding: 0;
   }
   .nav-brand-center {
-    padding: 6px 12px;
+    padding: 6px 14px;
   }
   .nav-brand-title {
     font-size: 12px;
     letter-spacing: 0.2em;
+    padding-left: 0.2em;
   }
   .nav-brand-sub {
     display: none;
@@ -2055,11 +2156,13 @@ select option {
   .showroom-wall-eyebrow {
     font-size: 9px;
     letter-spacing: 0.2em;
+    padding-left: 0.2em;
     margin-bottom: 4px;
   }
   .showroom-wall-title {
     font-size: clamp(28px, 8.5vw, 40px);
     letter-spacing: 0.18em;
+    padding-left: 0.18em;
   }
   .showroom-wall-sub {
     display: none;
@@ -2206,5 +2309,45 @@ select option {
 @media (max-width: 520px) {
   .hide-xs {
     display: none;
+  }
+}
+
+@media (max-width: 420px) {
+  .floating-nav {
+    padding: calc(10px + env(safe-area-inset-top, 0px)) 10px 8px;
+    gap: 4px;
+  }
+  .nav-cluster {
+    gap: 4px;
+  }
+  .glass-pill-btn {
+    height: 34px;
+  }
+  .glass-icon-btn,
+  .glass-mobile-icon {
+    width: 34px;
+    height: 34px;
+  }
+  .nav-brand-center {
+    padding: 6px 10px;
+  }
+  .nav-brand-title {
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    padding-left: 0.18em;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html,
+  body {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }

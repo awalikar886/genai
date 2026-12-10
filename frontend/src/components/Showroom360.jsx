@@ -19,7 +19,10 @@ export default function Showroom360({ products = [], mediaSummary = {}, loading 
     startX: 0,
     scrollLeft: 0,
     moved: 0,
+    lastX: 0,
+    velocity: 0,
   });
+  const rafRef = useRef(0);
 
   const displayProducts = products.slice(0, 16);
 
@@ -38,7 +41,7 @@ export default function Showroom360({ products = [], mediaSummary = {}, loading 
         bestIdx = idx;
       }
     });
-    setActiveIndex(bestIdx);
+    setActiveIndex(prev => (prev === bestIdx ? prev : bestIdx));
   }, [displayProducts.length]);
 
   const scrollToIndex = useCallback(
@@ -49,7 +52,7 @@ export default function Showroom360({ products = [], mediaSummary = {}, loading 
       const targetChild = el.children[clamped];
       if (targetChild) {
         const left = targetChild.offsetLeft - el.clientWidth / 2 + targetChild.offsetWidth / 2;
-        el.scrollTo({ left, behavior: 'smooth' });
+        el.scrollTo({ left: Math.max(0, left), behavior: 'smooth' });
       }
       setActiveIndex(clamped);
       archiveAudio.playTone(440 + clamped * 20, 0.07, 0.02);
@@ -60,33 +63,79 @@ export default function Showroom360({ products = [], mediaSummary = {}, loading 
   useEffect(() => {
     const el = railRef.current;
     if (!el) return;
-    el.addEventListener('scroll', syncActiveFromScroll, { passive: true });
-    return () => el.removeEventListener('scroll', syncActiveFromScroll);
+    const onScroll = () => {
+      if (rafRef.current) cancelAnimationFrame(rafRef.current);
+      rafRef.current = requestAnimationFrame(syncActiveFromScroll);
+    };
+    syncActiveFromScroll();
+    el.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll, { passive: true });
+    return () => {
+      if (rafRef.current) cancelAnimationFrame(rafRef.current);
+      el.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+    };
   }, [syncActiveFromScroll]);
 
+  useEffect(() => {
+    if (!live360Product) return undefined;
+    const onKey = e => {
+      if (e.key === 'Escape') setLive360Product(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [live360Product]);
+
+  useEffect(() => {
+    if (!isDragging) return undefined;
+
+    const onWindowMouseMove = e => {
+      const el = railRef.current;
+      if (!dragRef.current.down || !el) return;
+      e.preventDefault();
+      const x = e.pageX - el.offsetLeft;
+      const dx = x - dragRef.current.lastX;
+      dragRef.current.velocity = dx;
+      dragRef.current.lastX = x;
+      const walk = (x - dragRef.current.startX) * 1.15;
+      dragRef.current.moved += Math.abs(dx);
+      if (dragRef.current.moved > 8) setHasDragged(true);
+      el.scrollLeft = dragRef.current.scrollLeft - walk;
+    };
+
+    const onWindowMouseUp = () => {
+      const el = railRef.current;
+      const v = dragRef.current.velocity;
+      const moved = dragRef.current.moved;
+      dragRef.current.down = false;
+      dragRef.current.velocity = 0;
+      setIsDragging(false);
+
+      if (el && moved > 8 && Math.abs(v) > 1.5) {
+        el.scrollBy({ left: -v * 10, behavior: 'smooth' });
+      }
+    };
+
+    window.addEventListener('mousemove', onWindowMouseMove);
+    window.addEventListener('mouseup', onWindowMouseUp);
+    return () => {
+      window.removeEventListener('mousemove', onWindowMouseMove);
+      window.removeEventListener('mouseup', onWindowMouseUp);
+    };
+  }, [isDragging]);
+
   const onMouseDown = e => {
+    if (e.button !== 0) return;
     const el = railRef.current;
     if (!el) return;
+    const x = e.pageX - el.offsetLeft;
     dragRef.current.down = true;
-    dragRef.current.startX = e.pageX - el.offsetLeft;
+    dragRef.current.startX = x;
+    dragRef.current.lastX = x;
     dragRef.current.scrollLeft = el.scrollLeft;
     dragRef.current.moved = 0;
+    dragRef.current.velocity = 0;
     setIsDragging(true);
-  };
-
-  const onMouseMove = e => {
-    if (!dragRef.current.down || !railRef.current) return;
-    e.preventDefault();
-    const x = e.pageX - railRef.current.offsetLeft;
-    const walk = (x - dragRef.current.startX) * 1.35;
-    dragRef.current.moved += Math.abs(x - dragRef.current.startX);
-    if (dragRef.current.moved > 10) setHasDragged(true);
-    railRef.current.scrollLeft = dragRef.current.scrollLeft - walk;
-  };
-
-  const onMouseUp = () => {
-    dragRef.current.down = false;
-    setIsDragging(false);
   };
 
   const openProduct = product => {
@@ -113,15 +162,23 @@ export default function Showroom360({ products = [], mediaSummary = {}, loading 
         <div
           ref={railRef}
           className={`fallback-rail-bar ${isDragging ? 'dragging' : ''}`}
+          tabIndex={0}
+          aria-label="Product showcase rail"
           style={{
             cursor: isDragging ? 'grabbing' : 'grab',
             scrollbarWidth: 'none',
           }}
           onMouseDown={onMouseDown}
-          onMouseMove={onMouseMove}
-          onMouseUp={onMouseUp}
-          onMouseLeave={onMouseUp}
           onTouchStart={() => setHasDragged(true)}
+          onKeyDown={e => {
+            if (e.key === 'ArrowLeft') {
+              e.preventDefault();
+              scrollToIndex(activeIndex - 1);
+            } else if (e.key === 'ArrowRight') {
+              e.preventDefault();
+              scrollToIndex(activeIndex + 1);
+            }
+          }}
         >
           {displayProducts.map((p, idx) => {
             const has360 = Boolean(mediaSummary[p._id]?.frames?.length);
