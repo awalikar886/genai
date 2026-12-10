@@ -5,8 +5,8 @@ import { api, inr } from '../api.js';
 import { useStore } from '../store.jsx';
 
 const SUGGESTIONS = [
-  'Suggest winter outerwear under ₹9,000',
-  'Compare your top two hoodies',
+  'Show me hoodies under ₹4,000',
+  'Build a streetwear outfit under ₹8,000',
   "What's in my bag right now?",
   'Where is my recent order?',
 ];
@@ -28,8 +28,8 @@ function makeWelcome(user) {
   return {
     role: 'assistant',
     content: first
-      ? `Hey ${first}! Looking for a specific piece, comparing options, or checking an order today?`
-      : 'Hey! Looking for a specific piece, comparing options, or checking an order today?',
+      ? `Hey ${first}! Good to see you — feel free to just chat, or tell me if you're hunting for a specific piece or outfit.`
+      : "Hey! Feel free to just chat, or tell me if you're looking for a specific piece, outfit idea, or order help.",
   };
 }
 
@@ -40,6 +40,7 @@ export default function Chat() {
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
+  const sendingRef = useRef(false);
   const [memory, setMemory] = useState(() => loadJson(CHAT_MEM_KEY, {}));
   const [discovery, setDiscovery] = useState(() => loadJson(CHAT_DISC_KEY, {}));
   const [msgs, setMsgs] = useState(() => {
@@ -150,11 +151,12 @@ export default function Chat() {
 
   const send = async text => {
     text = (text ?? input).trim();
-    if (!text || busy) return;
+    if (!text || busy || sendingRef.current) return;
+    sendingRef.current = true;
 
     const history = msgs.slice(1).slice(-12).map(({ role, content }) => ({ role, content }));
     const lastProductMsg = [...msgs].reverse().find(m => Array.isArray(m.products) && m.products.length > 0);
-    const lastProductIds = lastProductMsg ? lastProductMsg.products.map(p => p._id) : [];
+    const lastProductIds = lastProductMsg ? lastProductMsg.products.slice(0, 4).map(p => p._id) : [];
     const cartSummary = cart.map(i => ({
       _id: i._id,
       cartKey: i.cartKey,
@@ -196,6 +198,7 @@ export default function Chat() {
         },
       ]);
     } finally {
+      sendingRef.current = false;
       setBusy(false);
     }
   };
@@ -354,7 +357,22 @@ export default function Chat() {
                         </div>
                         <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--beige)', marginTop: 2 }}>
                           {inr(p.price)} · ★ {p.rating || 4.2}
+                          {Array.isArray(p.sizes) && p.sizes.length > 0 ? ` · ${p.sizes[0]}–${p.sizes[p.sizes.length - 1]}` : ''}
                         </div>
+                        {p.description && (
+                          <div
+                            style={{
+                              fontSize: 10,
+                              color: 'var(--text-muted)',
+                              marginTop: 2,
+                              whiteSpace: 'nowrap',
+                              overflow: 'hidden',
+                              textOverflow: 'ellipsis',
+                            }}
+                          >
+                            {p.description}
+                          </div>
+                        )}
                         {p.variants?.length > 0 && (
                           <div style={{ display: 'flex', alignItems: 'center', gap: 4, marginTop: 4 }}>
                             {p.variants.slice(0, 4).map(v => (

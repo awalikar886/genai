@@ -1,58 +1,28 @@
-const STOP = new Set(
-  'a an the i me my we you your is are am be to for of in on at with and or but suggest show find recommend recommendation good best top two three four five some any please can could would should want need looking look give tell what which who how do does did that this it its us under below over above than less more within upto up cheap cheaper budget around about suitable get buy one ones something hello hey between thanks thank hi yo okay ok come available option options detail details price cost much have got there them they make made work works mean really actually just even still compare comparison vs versus difference better'.split(
-    ' '
-  )
-);
+const {
+  INTENTS,
+  COLOR_SYNONYMS,
+  CATEGORY_HINTS,
+  STYLING_RX,
+  FORGET_RX,
+  GREETING_RX,
+  CASUAL_RX,
+  THANKS_RX,
+  BYE_RX,
+  FRUSTRATED_RX,
+  EXCITED_RX,
+  CONFUSED_RX,
+  normalizeInformalText,
+  parseQuery,
+  extractMemoryUpdates,
+  mergeMemory,
+  extractDiscoveryUpdates,
+  classifyIntent,
+} = require('./chatNlu');
 
 const PROMO_CODES = new Set(['WELCOME10', 'SLIKK200', 'ARCHIVE20']);
-const VALID_SIZES = new Set(['XS', 'S', 'M', 'L', 'XL', 'XXL']);
-
-const ORDER_RX = /\b(order|orders|track|tracking|deliver|delivery|shipment|shipped|status|cancel|refund|return|replace|replacement|package|payment issue)\b/i;
-const CART_RX = /\b(cart|bag|checkout|add to bag|add to cart|remove from|delete from|update quantity|change quantity|qty|subtotal|apply code|apply promo|apply coupon)\b/i;
-const COMPARE_RX = /\b(compare|comparison|versus|vs\.?|difference between|which is better|which one should i)\b/i;
-const FORGET_RX = /\b(forget|clear memory|wipe memory|reset memory|erase memory|don'?t remember)\b/i;
-const BORED_RX = /\b(?:(?:i'?m|i am|im|so|feeling|pretty|really)\s+)?bored\b|\b(?:nothing to do|entertain me)\b/i;
-const CONFUSED_RX = /\b(i don'?t understand|don'?t get it|confused|explain again|what do you mean|make sense|simpler)\b/i;
-const JOKE_RX = /\b(tell me a joke|joke|make me laugh|funny)\b/i;
-const THANKS_RX = /\b(thanks|thank you|thx|tysm|appreciate it|cheers)\b/i;
-const BYE_RX = /\b(bye|goodbye|see ya|later|cya|take care|good night|gn)\b/i;
+const VALID_SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
 const POLICY_RX = /\b(shipping|delivery fee|free shipping|return|exchange|cod|cash on delivery|upi|payment|promo|coupon|discount|code|welcome10|slikk200|archive20|refund)\b/i;
-const COLOR_Q_RX = /\b(color|colors|colour|colours|shade|shades|finish|variant|variants)\b/i;
-const SIZE_Q_RX = /\b(size|sizes|sizing|fit)\b/i;
-const FRUSTRATED_RX = /\b(frustrated|annoyed|angry|upset|hate|worst|terrible|bad day|stressed|tired|broken|ugh|sucks|disappointed)\b/i;
-const EXCITED_RX = /\b(excited|awesome|amazing|love it|got a job|interview|date|party|wedding|birthday|celebrat|happy)\b/i;
-const GREETING_RX = /^(?:hi+|hey+|hello+|yo+|namaste|hola|sup|what'?s up|howdy|good (?:morning|afternoon|evening))\b[!.?\s]*$/i;
-const HOW_ARE_YOU_RX = /\b(how are you|how'?s it going|how r u|how are things|how you doing)\b/i;
-const HUMAN_SUPPORT_RX = /\b(human|agent|representative|support team|escalate|talk to someone|customer care|refund issue|payment failed)\b/i;
-
-const COLOR_SYNONYMS = {
-  black: ['obsidian', 'faded black', 'washed black', 'charcoal'],
-  dark: ['obsidian', 'charcoal', 'midnight navy', 'espresso', 'oxblood'],
-  white: ['chalk white', 'optic white', 'raw cream', 'ivory', 'pearl ivory'],
-  cream: ['raw cream', 'ivory', 'pearl ivory', 'oatmeal', 'natural flax'],
-  brown: ['warm umber', 'camel', 'espresso', 'cocoa', 'cognac tan', 'warm taupe'],
-  blue: ['midnight navy', 'powder blue', 'raw indigo', 'vintage blue', 'deep navy'],
-  green: ['olive drab', 'olive', 'sage', 'sage green', 'forest moss', 'washed moss', 'waxed olive'],
-  grey: ['charcoal', 'studio charcoal', 'ash heather', 'slate grey', 'graphite', 'heather grey'],
-  gray: ['charcoal', 'studio charcoal', 'ash heather', 'slate grey', 'graphite', 'heather grey'],
-};
-
-const CATEGORY_HINTS = [
-  { rx: /\b(coat|trench|jacket|blazer|outerwear|winter)\b/i, category: 'Outerwear' },
-  { rx: /\b(hoodie|hoodies|sweatshirt|pullover|knit|fleece)\b/i, category: 'Hoodies' },
-  { rx: /\b(shirt|shirts|overshirt|blouse|poplin|linen)\b/i, category: 'Shirts' },
-  { rx: /\b(t-?shirt|tee|tees)\b/i, category: 'T-Shirts' },
-  { rx: /\b(denim|jeans|trouser|trousers|pants|co-?ord)\b/i, category: 'Denim & Trousers' },
-  { rx: /\b(bag|tote|sneaker|sneakers|shoe|shoes|scarf|accessor)\b/i, category: 'Accessories' },
-];
-
-const USE_CASE_HINTS = [
-  { rx: /\b(office|work|formal|meeting|interview|tailored|blazer)\b/i, useCase: 'office / smart-tailored' },
-  { rx: /\b(winter|cold|warm|layering|rain)\b/i, useCase: 'winter / layering' },
-  { rx: /\b(summer|breathable|hot|lightweight|linen)\b/i, useCase: 'warm-weather / breathable' },
-  { rx: /\b(casual|everyday|streetwear|weekend|college|travel|chill)\b/i, useCase: 'casual / everyday' },
-  { rx: /\b(party|evening|date|dinner|celebrat)\b/i, useCase: 'evening / occasion' },
-];
+const HUMAN_SUPPORT_RX = /\b(human|agent|representative|support team|escalate|talk to someone|customer care|refund issue|payment failed|payment issue|damaged|wrong item)\b/i;
 
 const COMPLEMENTARY_MAP = {
   Outerwear: 'T-Shirts',
@@ -63,7 +33,6 @@ const COMPLEMENTARY_MAP = {
   Accessories: 'Outerwear',
 };
 
-const num = (s, k) => parseFloat(s.replace(/,/g, '')) * (k ? 1000 : 1);
 const fmt = n => '₹' + Number(n || 0).toLocaleString('en-IN');
 
 const brief = p => ({
@@ -78,6 +47,7 @@ const brief = p => ({
   rating: p.rating,
   stock: p.stock,
   tags: p.tags || [],
+  sizes: VALID_SIZES,
   variants: p.variants || [],
 });
 
@@ -93,36 +63,6 @@ function formatColorList(p) {
   return names.length ? names.join(', ') : 'Obsidian, Warm Umber, Raw Cream, Sandstone';
 }
 
-function parseQuery(text) {
-  const t = text.toLowerCase();
-  let max;
-  let min;
-  let m = t.match(/(?:under|below|less than|within|upto|up to|max(?:imum)?|budget(?: of| around)?|around|<)\s*(?:₹|rs\.?|inr)?\s*([\d,]+(?:\.\d+)?)\s*(k)?/);
-  if (m) max = num(m[1], m[2]);
-  m = t.match(/(?:above|over|more than|at least|min(?:imum)?|>)\s*(?:₹|rs\.?|inr)?\s*([\d,]+(?:\.\d+)?)\s*(k)?/);
-  if (m) min = num(m[1], m[2]);
-  m = t.match(/between\s*(?:₹|rs\.?)?\s*([\d,]+)\s*(k)?\s*(?:and|to|-)\s*(?:₹|rs\.?)?\s*([\d,]+)\s*(k)?/);
-  if (m) {
-    min = num(m[1], m[2]);
-    max = num(m[3], m[4] || m[2]);
-  }
-  const words = t
-    .replace(/₹|rs\.?/g, ' ')
-    .replace(/[^a-z0-9\s]/g, ' ')
-    .split(/\s+/)
-    .filter(w => w.length > 2 && !STOP.has(w) && !/^\d+k?$/.test(w))
-    .map(w => (w === 'hoodies' ? 'hoodie' : w.replace(/(ies)$/i, 'y').replace(/(es|s)$/, '')));
-  return { min, max, words };
-}
-
-function expandWords(words) {
-  const expanded = new Set(words);
-  for (const w of words) {
-    if (COLOR_SYNONYMS[w]) COLOR_SYNONYMS[w].forEach(c => expanded.add(c));
-  }
-  return [...expanded];
-}
-
 function detectSensitiveData(text) {
   if (/(?:^|\D)(?:\d[\s-]?){13,19}(?:\D|$)/.test(text)) {
     return "Quick heads-up for your security: please don't share full card numbers here in chat. All payments happen safely on the checkout screen (with Cash or UPI on Delivery supported too).";
@@ -133,134 +73,266 @@ function detectSensitiveData(text) {
   return null;
 }
 
-function extractMemoryUpdates(text) {
-  const updates = {};
-  const nameMatch = text.match(/\b(?:[Mm]y name is|[Cc]all me|[Ii]'?m)\s+([A-Z][a-z]{1,20})\b/);
-  if (nameMatch && !['Bored', 'Looking', 'Interested', 'Good', 'Fine', 'Great', 'Happy', 'Sad'].includes(nameMatch[1])) {
-    updates.preferredName = nameMatch[1];
-  }
-  const sizeMatch = text.match(/\b(?:my size is|i wear|size)\s*(xs|s|m|l|xl|xxl)\b/i);
-  if (sizeMatch) updates.preferredSize = sizeMatch[1].toUpperCase();
-
-  const { max } = parseQuery(text);
-  if (max && max >= 500 && max <= 100000) updates.budgetMax = max;
-
-  const foundColors = [];
-  for (const key of Object.keys(COLOR_SYNONYMS)) {
-    if (new RegExp(`\\b${key}\\b`, 'i').test(text)) foundColors.push(key);
-  }
-  if (foundColors.length) updates.favoriteColors = foundColors;
-
-  const foundCats = CATEGORY_HINTS.filter(h => h.rx.test(text)).map(h => h.category);
-  if (foundCats.length) updates.favoriteCategories = foundCats;
-
-  return updates;
+function matchesColorFilter(product, colorKey) {
+  if (!colorKey) return true;
+  const synonyms = COLOR_SYNONYMS[colorKey.toLowerCase()] || [colorKey.toLowerCase()];
+  const variantText = (product.variants || []).map(v => (v.name || v.variantId || '').toLowerCase()).join(' ');
+  const fullText = `${variantText} ${(product.name || '').toLowerCase()} ${(product.tags || []).join(' ').toLowerCase()}`;
+  return synonyms.some(s => fullText.includes(s)) || fullText.includes(colorKey.toLowerCase());
 }
 
-function mergeMemory(base = {}, updates = {}) {
-  return {
-    preferredName: updates.preferredName || base.preferredName || '',
-    preferredSize: updates.preferredSize || base.preferredSize || '',
-    budgetMax: updates.budgetMax || base.budgetMax || null,
-    favoriteColors: [...new Set([...(base.favoriteColors || []), ...(updates.favoriteColors || [])])].slice(-4),
-    favoriteCategories: [...new Set([...(base.favoriteCategories || []), ...(updates.favoriteCategories || [])])].slice(-3),
-    notes: [...(base.notes || [])].slice(-5),
-    updatedAt: new Date(),
-  };
+function matchesFitFilter(product, fitKey) {
+  if (!fitKey) return true;
+  const hay = `${product.name || ''} ${product.description || ''} ${(product.tags || []).join(' ')}`.toLowerCase();
+  if (fitKey === 'oversized') return /\b(oversized|boxy|drop-shoulder|wide-leg|relaxed|loose|baggy)\b/i.test(hay);
+  if (fitKey === 'tailored') return /\b(tailored|double-breasted|pleated|structured|poplin|silk|blazer)\b/i.test(hay);
+  if (fitKey === 'regular') return /\b(straight|classic|regular|everyday|crewneck|pullover)\b/i.test(hay);
+  if (fitKey === 'heavyweight') return /\b(heavyweight|520gsm|420gsm|300gsm|fleece|wool|14oz)\b/i.test(hay);
+  if (fitKey === 'washed') return /\b(washed|distressed|enzyme|pigment|faded|vintage)\b/i.test(hay);
+  return hay.includes(fitKey.toLowerCase());
 }
 
-function extractDiscoveryUpdates(text, prev = {}) {
-  const next = { ...prev };
-  const cat = CATEGORY_HINTS.find(h => h.rx.test(text));
-  if (cat) next.category = cat.category;
-
-  const use = USE_CASE_HINTS.find(h => h.rx.test(text));
-  if (use) next.useCase = use.useCase;
-
-  const { min, max } = parseQuery(text);
-  if (max) next.budgetMax = max;
-  if (min) next.budgetMin = min;
-
-  for (const key of Object.keys(COLOR_SYNONYMS)) {
-    if (new RegExp(`\\b${key}\\b`, 'i').test(text)) next.color = key;
+function expandTerms(words) {
+  const expanded = new Set(words);
+  for (const w of words) {
+    if (COLOR_SYNONYMS[w]) COLOR_SYNONYMS[w].forEach(c => expanded.add(c));
   }
-
-  const sizeMatch = text.match(/\b(xs|s|m|l|xl|xxl)\b/i);
-  if (sizeMatch) next.size = sizeMatch[1].toUpperCase();
-
-  return next;
+  return [...expanded];
 }
 
-function scoreProduct(p, terms, memory, discovery) {
+function scoreProduct(p, terms, memory) {
   const colorText = (p.variants || []).map(v => v.name || v.variantId || '').join(' ');
   const hay = [p.name, p.category, p.description, colorText, ...(p.tags || [])].join(' ').toLowerCase();
   const wordHits = terms.filter(w => hay.includes(w)).length;
   let score = wordHits;
-  if (discovery?.category && p.category === discovery.category) score += 1.2;
-  if (discovery?.color && COLOR_SYNONYMS[discovery.color]?.some(c => colorText.toLowerCase().includes(c))) score += 0.6;
   if (memory?.favoriteCategories?.includes(p.category)) score += 0.35;
-  if (memory?.favoriteColors?.some(c => colorText.toLowerCase().includes(c.toLowerCase()))) score += 0.25;
+  if (memory?.favoriteColors?.some(c => matchesColorFilter(p, c))) score += 0.25;
   return { p, score, wordHits };
 }
 
-async function searchCatalog(Product, text, memory = {}, discovery = {}) {
-  const { min, max, words } = parseQuery(text);
-  const effectiveMax = max || discovery.budgetMax || (/\b(cheaper|budget|affordable)\b/i.test(text) ? memory.budgetMax : undefined);
-  const effectiveMin = min || discovery.budgetMin;
+function sortMongoSpec(sortBy) {
+  if (sortBy === 'price_asc') return { price: 1, rating: -1 };
+  if (sortBy === 'price_desc') return { price: -1, rating: -1 };
+  if (sortBy === 'latest') return { createdAt: -1 };
+  return { rating: -1 };
+}
 
-  const priceFilter =
-    effectiveMin || effectiveMax
-      ? { ...(effectiveMin && { $gte: effectiveMin }), ...(effectiveMax && { $lte: effectiveMax }) }
-      : null;
+async function searchCatalog(Product, { text, memory = {}, discovery = {}, lastProducts = [] }) {
+  const parsed = parseQuery(text);
+  const lastPrices = lastProducts.map(p => Number(p.price)).filter(n => n > 0);
+  const lastMinPrice = lastPrices.length ? Math.min(...lastPrices) : null;
 
-  const inStockFilter = { stock: { $gt: 0 }, ...(priceFilter && { price: priceFilter }) };
-  const allInStock = await Product.find(inStockFilter).sort({ rating: -1 });
-  const terms = expandWords(words);
-
-  const scored = allInStock.map(p => scoreProduct(p, terms, memory, discovery));
-  const hit = scored.filter(x => x.wordHits > 0).sort((a, b) => b.score - a.score || b.p.rating - a.p.rating);
-
-  let inStock = [];
-  if (hit.length) {
-    inStock = hit.slice(0, 5).map(x => x.p);
+  let effectiveMax = parsed.max || discovery.budgetMax || null;
+  if (parsed.isCheaperQuery && lastMinPrice) {
+    effectiveMax = effectiveMax ? Math.min(effectiveMax, lastMinPrice - 1) : lastMinPrice - 1;
   }
-  if (inStock.length < 3 && discovery?.category) {
-    const seenIds = new Set(inStock.map(p => String(p._id)));
-    const catMatches = scored
-      .filter(x => x.p.category === discovery.category && !seenIds.has(String(x.p._id)))
-      .sort((a, b) => b.score - a.score || b.p.rating - a.p.rating)
-      .map(x => x.p);
-    inStock = [...inStock, ...catMatches].slice(0, 5);
-  } else if (!inStock.length && words.length === 0) {
-    inStock = scored.sort((a, b) => b.score - a.score || b.p.rating - a.p.rating).slice(0, 5).map(x => x.p);
+  const effectiveMin = parsed.min || discovery.budgetMin || null;
+
+  const excludeSet = new Set((discovery.excludeIds || []).map(String));
+  if (parsed.isCheaperQuery || parsed.isMoreOptions) {
+    const prevIds = parsed.isMoreOptions ? (discovery.shownIds || []) : lastProducts.map(p => p._id);
+    prevIds.forEach(id => excludeSet.add(String(id)));
   }
 
-  // Check if a specifically requested item exists but is out of stock
+  const baseFilter = { stock: { $gt: 0 } };
+  if (discovery.category) baseFilter.category = discovery.category;
+  if (effectiveMin || effectiveMax) {
+    baseFilter.price = {
+      ...(effectiveMin && { $gte: effectiveMin }),
+      ...(effectiveMax !== null && effectiveMax >= 0 && { $lte: effectiveMax }),
+    };
+  }
+  if (excludeSet.size) {
+    baseFilter._id = { $nin: [...excludeSet] };
+  }
+
+  const sortOrder = sortMongoSpec(parsed.sortBy || discovery.sortBy);
+  const candidates = await Product.find(baseFilter).sort(sortOrder);
+  const terms = expandTerms(parsed.words);
+
+  // Filter strictly by color & fit when active in discovery
+  let filtered = candidates.filter(p => matchesColorFilter(p, discovery.color) && matchesFitFilter(p, discovery.fit));
+
+  // If keywords exist beyond category/color/fit, prefer keyword hits
+  if (terms.length > 0) {
+    const scored = filtered.map(p => scoreProduct(p, terms, memory));
+    const hits = scored.filter(x => x.wordHits > 0);
+    if (hits.length) {
+      filtered = hits.sort((a, b) => (parsed.sortBy ? 0 : b.score - a.score)).map(x => x.p);
+    } else {
+      const outAll = await Product.find({ stock: { $lte: 0 } }).sort({ rating: -1 });
+      const outHits = outAll
+        .map(p => scoreProduct(p, terms, memory))
+        .filter(x => x.wordHits > 0);
+      if (outHits.length) {
+        const outOfStockMatches = outHits.slice(0, 2).map(x => x.p);
+        const altCategory = outOfStockMatches[0].category;
+        const nearestFallback = await Product.find({ stock: { $gt: 0 }, category: altCategory }).sort({ rating: -1 }).limit(3);
+        return { inStock: [], outOfStockMatches, nearestFallback, reason: 'out_of_stock', effectiveMax };
+      }
+      if (!discovery.category && !discovery.color && !discovery.fit) {
+        filtered = [];
+      }
+    }
+  }
+
+  let inStock = filtered.slice(0, 4);
   let outOfStockMatches = [];
-  if (words.length > 0 && inStock.length === 0) {
-    const outAll = await Product.find({ stock: { $lte: 0 } }).sort({ rating: -1 });
-    outOfStockMatches = outAll
-      .map(p => scoreProduct(p, terms, memory, discovery))
-      .filter(x => x.wordHits > 0)
-      .slice(0, 2)
-      .map(x => x.p);
+  let nearestFallback = [];
+  let reason = '';
 
-    if (outOfStockMatches.length) {
-      const altCategory = outOfStockMatches[0].category;
-      inStock = await Product.find({ stock: { $gt: 0 }, category: altCategory }).sort({ rating: -1 }).limit(3);
+  // Handle "same in <color>" anchor product check
+  if (parsed.isSameInColor && discovery.anchorProductId && discovery.color) {
+    const anchor = lastProducts.find(p => String(p._id) === discovery.anchorProductId) || lastProducts[0];
+    if (anchor && matchesColorFilter(anchor, discovery.color)) {
+      inStock = [anchor, ...inStock.filter(p => String(p._id) !== String(anchor._id))].slice(0, 4);
+      reason = 'same_product_has_color';
     }
   }
 
-  // Find one relevant complementary piece from another category
-  let complementary = null;
-  if (inStock.length > 0) {
-    const compCat = COMPLEMENTARY_MAP[inStock[0].category];
-    if (compCat) {
-      complementary = await Product.findOne({ stock: { $gt: 0 }, category: compCat }).sort({ rating: -1 });
+  // If strict filters yielded zero results, check out-of-stock or compute honest nearest fallback
+  if (!inStock.length) {
+    if (terms.length > 0) {
+      const outAll = await Product.find({ stock: { $lte: 0 } }).sort({ rating: -1 });
+      outOfStockMatches = outAll
+        .map(p => scoreProduct(p, terms, memory))
+        .filter(x => x.wordHits > 0)
+        .slice(0, 2)
+        .map(x => x.p);
+      if (outOfStockMatches.length) {
+        const altCategory = outOfStockMatches[0].category;
+        nearestFallback = await Product.find({ stock: { $gt: 0 }, category: altCategory }).sort({ rating: -1 }).limit(3);
+        reason = 'out_of_stock';
+        return { inStock, outOfStockMatches, nearestFallback, reason, effectiveMax };
+      }
+    }
+
+    // Check nearest alternatives in same category (ignoring budget/color/exclude if needed)
+    if (parsed.isCheaperQuery) {
+      reason = 'no_cheaper_in_filter';
+      if (discovery.category) {
+        const crossCat = await Product.find({
+          stock: { $gt: 0 },
+          ...(effectiveMax !== null && effectiveMax >= 0 && { price: { $lte: effectiveMax } }),
+        })
+          .sort({ price: 1 })
+          .limit(3);
+        nearestFallback = crossCat;
+      }
+    } else if (parsed.isMoreOptions && discovery.category) {
+      reason = 'no_more_options';
+    } else if (discovery.category) {
+      reason = 'no_strict_match';
+      const catPool = await Product.find({ stock: { $gt: 0 }, category: discovery.category }).sort({ price: 1 }).limit(3);
+      nearestFallback = catPool;
     }
   }
 
-  return { inStock, outOfStockMatches, complementary };
+  return { inStock, outOfStockMatches, nearestFallback, reason, effectiveMax };
+}
+
+async function buildOutfitRecommendation(Product, { text, discovery = {}, lastProducts = [], memory = {} }) {
+  const norm = normalizeInformalText(text).toLowerCase();
+  const parsed = parseQuery(norm);
+  const budget = parsed.max || discovery.budgetMax || memory.budgetMax || null;
+
+  if (/\b(oversized vs regular|oversized or regular|between oversized and regular)\b/i.test(norm)) {
+    return {
+      reply:
+        "Here's the quick breakdown:\n• **Oversized / Boxy**: Dropped shoulders and wider chest drape — best for relaxed streetwear layering over tees and wide-leg denim.\n• **Regular / Tailored**: Cleaner shoulder line and structured silhouette — sharper for office, dinners, or under blazers.\n\nIf you tell me the occasion or piece you're looking at, I can pull the best options in either fit.",
+      products: [],
+    };
+  }
+
+  if (/\b(colors go well|colours go well|which colou?rs)\b/i.test(norm)) {
+    return {
+      reply:
+        "A few foolproof HOX palette pairings:\n• **Obsidian / Charcoal** + Raw Cream, Sandstone, or Raw Indigo\n• **Camel / Warm Umber** + Optic White, Charcoal, or Espresso\n• **Olive / Sage** + Natural Flax, Chalk White, or Washed Black\n\nWant me to put together pieces in one of these palettes?",
+      products: [],
+    };
+  }
+
+  // "What should I wear with this hoodie?" or "What goes well with black trousers?"
+  if (/\b(wear with|pair with|goes well with|style this)\b/i.test(norm)) {
+    const baseItem = lastProducts[0];
+    const wantsBottom = /\b(hoodie|shirt|tshirt|t-shirt|tee|jacket|coat|blazer)\b/i.test(norm) ||
+      (baseItem && ['Hoodies', 'Shirts', 'T-Shirts', 'Outerwear'].includes(baseItem.category));
+    const targetCats = wantsBottom ? ['Denim & Trousers', 'Accessories'] : ['Shirts', 'T-Shirts', 'Outerwear'];
+
+    const picks = [];
+    for (const cat of targetCats) {
+      const item = await Product.findOne({ stock: { $gt: 0 }, category: cat }).sort({ rating: -1 });
+      if (item) picks.push(item);
+    }
+
+    if (picks.length) {
+      const subject = baseItem ? baseItem.name : 'that piece';
+      const lines = picks.map(p => `• **${p.name}** (${fmt(p.price)}, ★ ${p.rating || 4.5}) — ${p.category} in ${formatColorList(p)}`);
+      return {
+        reply: `To balance ${subject}, I'd pair it with:\n${lines.join('\n')}\n\nKeep contrast clean (e.g. dark top with sandstone/raw indigo, or neutral tones layered together).`,
+        products: picks,
+      };
+    }
+  }
+
+  // Complete outfit / party / streetwear look (respecting budget like ₹8,000)
+  const isPartyOrSmart = /\b(party|evening|date|office|formal)\b/i.test(norm);
+  const targetCats = isPartyOrSmart
+    ? ['Shirts', 'Denim & Trousers', 'Outerwear']
+    : ['Hoodies', 'Denim & Trousers', 'Accessories'];
+
+  const poolByCat = await Promise.all(
+    targetCats.map(cat => Product.find({ stock: { $gt: 0 }, category: cat }).sort({ price: 1 }))
+  );
+
+  let outfit = [];
+  for (const list of poolByCat) {
+    if (list.length) outfit.push(list[0]);
+  }
+
+  // If budget given, try upgrading items within budget, or trim to stay <= budget
+  if (budget && outfit.length) {
+    let total = outfit.reduce((s, p) => s + p.price, 0);
+    while (total > budget && outfit.length > 1) {
+      outfit.sort((a, b) => b.price - a.price);
+      outfit.shift();
+      total = outfit.reduce((s, p) => s + p.price, 0);
+    }
+    if (total > budget) {
+      // Fallback: pick cheapest items across Tees + Denim/Accessories under budget
+      const cheapAll = await Product.find({ stock: { $gt: 0 }, price: { $lte: budget } }).sort({ price: 1 }).limit(6);
+      outfit = [];
+      let sum = 0;
+      const usedCats = new Set();
+      for (const item of cheapAll) {
+        if (!usedCats.has(item.category) && sum + item.price <= budget) {
+          outfit.push(item);
+          usedCats.add(item.category);
+          sum += item.price;
+        }
+        if (outfit.length >= 3) break;
+      }
+    }
+  }
+
+  if (!outfit.length) {
+    return {
+      reply: budget
+        ? `It's tough to build a multi-piece outfit strictly under ${fmt(budget)} since single pieces start at ₹1,690. Want me to show our best standalone pieces under ${fmt(budget)} instead?`
+        : "Tell me the occasion and rough budget, and I'll put together a full HOX look for you.",
+      products: [],
+    };
+  }
+
+  const total = outfit.reduce((s, p) => s + p.price, 0);
+  const lookLabel = isPartyOrSmart ? 'sharp evening/smart look' : 'minimal streetwear outfit';
+  const lines = outfit.map(p => `• **${p.name}** — ${fmt(p.price)} (${formatColorList(p)})`);
+  const offer = total > 499 ? ' Code WELCOME10 saves up to ₹200 and shipping is free.' : '';
+
+  return {
+    reply: `Here's a ${lookLabel}${budget ? ` under ${fmt(budget)}` : ''}:\n${lines.join('\n')}\n\nTotal look: **${fmt(total)}**.${offer}`,
+    products: outfit,
+  };
 }
 
 function buildComparison(products) {
@@ -274,8 +346,8 @@ function buildComparison(products) {
     { label: 'Availability', values: items.map(p => (p.stock > 0 ? `In Stock (${p.stock})` : 'Sold Out')) },
     { label: 'Colors', values: items.map(p => formatColorList(p)) },
     {
-      label: 'Highlights',
-      values: items.map(p => (p.description ? p.description.split(',')[0].slice(0, 68) : (p.tags || []).slice(0, 3).join(', '))),
+      label: 'Material & Fit',
+      values: items.map(p => (p.description ? p.description.split('.')[0].slice(0, 72) : (p.tags || []).slice(0, 3).join(', '))),
     },
   ];
 
@@ -285,9 +357,9 @@ function buildComparison(products) {
   const topRated = sortedByRating[0];
 
   const summary =
-    bestValue._id.toString() === topRated._id.toString()
-      ? `${bestValue.name} wins on both value (${fmt(bestValue.price)}) and rating (★ ${bestValue.rating}).`
-      : `For budget value, ${bestValue.name} comes in lower at ${fmt(bestValue.price)}; for top customer rating, ${topRated.name} leads at ★ ${topRated.rating}.`;
+    String(bestValue._id) === String(topRated._id)
+      ? `${bestValue.name} offers both the lower price (${fmt(bestValue.price)}) and highest rating (★ ${bestValue.rating}).`
+      : `${bestValue.name} is the better value pick at ${fmt(bestValue.price)}, while ${topRated.name} leads on customer rating at ★ ${topRated.rating}.`;
 
   return {
     products: items.map(p => ({ _id: p._id, name: p.name })),
@@ -306,81 +378,14 @@ function calculateCartTotals(cartItems = [], promoCode = '') {
   return { subtotal, shipping, discount, total, promoApplied, promoCode: promoApplied ? normalizedPromo : '' };
 }
 
-function buildWhyReason(p, discovery) {
-  const parts = [];
-  if (discovery?.useCase) parts.push(`works well for ${discovery.useCase}`);
-  if (p.rating >= 4.7) parts.push(`highly rated at ★ ${p.rating}`);
-  if (p.stock > 0 && p.stock <= 15) parts.push(`${p.stock} currently in stock`);
-  if (!parts.length && p.description) parts.push(p.description.split('.')[0]);
-  return parts.join(' · ');
-}
-
 function formatCartText(cartSummary = []) {
   if (!Array.isArray(cartSummary) || !cartSummary.length) return 'Cart is currently empty.';
   const totals = calculateCartTotals(cartSummary);
   const lines = cartSummary.map(
     i => `- ${i.name} (${i.size || 'M'} · ${i.color || 'Obsidian'}) ×${i.qty} = ${fmt(Number(i.price) * Number(i.qty))}`
   );
-  lines.push(`Subtotal: ${fmt(totals.subtotal)} | Shipping: ${totals.shipping === 0 ? 'Free' : fmt(totals.shipping)} | Estimated Total: ${fmt(totals.total)}`);
+  lines.push(`Subtotal: ${fmt(totals.subtotal)} | Shipping: ${totals.shipping === 0 ? 'Free' : fmt(totals.shipping)} | Total: ${fmt(totals.total)}`);
   return lines.join('\n');
-}
-
-function buildSystemPrompt({ user, memory, discovery, catalog, outOfStockText, ordersText, cartText }) {
-  const userName = memory?.preferredName || (user?.name ? user.name.split(' ')[0] : '');
-  const memBits = [];
-  if (userName) memBits.push(`Customer first name: ${userName}`);
-  if (memory?.preferredSize) memBits.push(`Preferred size: ${memory.preferredSize}`);
-  if (memory?.favoriteColors?.length) memBits.push(`Preferred colors: ${memory.favoriteColors.join(', ')}`);
-  if (memory?.favoriteCategories?.length) memBits.push(`Favorite categories: ${memory.favoriteCategories.join(', ')}`);
-  if (memory?.budgetMax) memBits.push(`Budget ceiling: ${fmt(memory.budgetMax)}`);
-  if (discovery?.category) memBits.push(`Current session category: ${discovery.category}`);
-  if (discovery?.useCase) memBits.push(`Current use case: ${discovery.useCase}`);
-
-  return `You are the human-like AI shopping companion, stylist, sales assistant, and customer-care specialist for THE HOX (contemporary fashion & accessories e-commerce boutique in India; prices in INR ₹).
-
-BEHAVIOR RULES:
-1. Talk naturally like an experienced human sales assistant — simple conversational language, contractions, no robotic intros, no repetitive greetings, no pushy sales pressure, no excessive emojis.
-2. Keep simple answers short. Give clear bulleted specs/reasons or side-by-side comparisons when the customer asks for recommendations or comparisons.
-3. Ask only 1–2 necessary clarifying questions at a time during discovery when requirements are vague; never re-ask information already given.
-4. For recommendations, explain WHY each piece suits their need, state price, rating, stock availability, and available colors accurately. Only suggest a complementary piece or valid offer (WELCOME10, free shipping > ₹499) when genuinely helpful.
-5. Never invent products, prices, discounts, stock, reviews, or claim an order/cart action succeeded unless confirmed. Never ask for passwords, OTPs, or full card numbers.
-6. If a product is unavailable/out of stock, apologize naturally and suggest available in-stock alternatives.
-7. For complex refunds or manual order changes after shipping, offer escalation to support@thehox.atelier.
-
-STORE POLICIES (SOURCE OF TRUTH):
-- Sizes: XS, S, M, L, XL, XXL
-- Shipping: Free express shipping above ₹499 (₹49 flat below); 3–5 day delivery
-- Returns & Payment: 7-day return & exchange window; Cash / Pay / UPI on Delivery; orders can be cancelled only while status is "Placed"
-- Valid promo codes: WELCOME10, SLIKK200, ARCHIVE20 (10% off up to ₹200)
-
-CUSTOMER PROFILE & MEMORY:
-${memBits.length ? memBits.join(' | ') : 'Guest shopper / no saved preferences yet'}
-
-CURRENT SHOPPING BAG:
-${cartText}
-
-MATCHING IN-STOCK PRODUCTS:
-${catalog}
-
-OUT-OF-STOCK MATCHES:
-${outOfStockText}
-
-CUSTOMER ORDERS:
-${ordersText}`;
-}
-
-function explainPreviousSimply(history) {
-  const prevBot = [...history].reverse().find(m => m.role === 'assistant')?.content || '';
-  if (/WELCOME10|promo|discount|SLIKK200/i.test(prevBot)) {
-    return "In short: add your items to the bag, enter WELCOME10 at checkout, and you get 10% off (up to ₹200). Plus, any bag over ₹499 gets free shipping automatically.";
-  }
-  if (/order|status|placed|shipped|delivered|cancel/i.test(prevBot)) {
-    return "Basically, orders follow 4 steps: Placed → Shipped → Out for Delivery → Delivered. You can cancel anytime while it's still on Placed, and standard delivery takes 3–5 days.";
-  }
-  if (/color|variant|size/i.test(prevBot)) {
-    return "Every product lists its exact available colors under Finish / Variant and sizes XS through XXL. Just pick your color and size before adding to bag.";
-  }
-  return "Sorry if I wasn't clear! Which part would you like me to break down — sizing, colors, pricing, promo codes, or how orders work?";
 }
 
 function findMentionedProduct(text, pool = []) {
@@ -388,46 +393,77 @@ function findMentionedProduct(text, pool = []) {
   if (/\b(first|1st)\b/i.test(t) && pool[0]) return pool[0];
   if (/\b(second|2nd)\b/i.test(t) && pool[1]) return pool[1];
   if (/\b(third|3rd)\b/i.test(t) && pool[2]) return pool[2];
-  return pool.find(p => t.includes(p.name.toLowerCase()) || p.name.toLowerCase().split(' ').some(w => w.length > 3 && t.includes(w))) || pool[0] || null;
+  return (
+    pool.find(
+      p => t.includes(p.name.toLowerCase()) || p.name.toLowerCase().split(' ').some(w => w.length > 3 && t.includes(w))
+    ) ||
+    pool[0] ||
+    null
+  );
 }
 
-function handleCasualOrSupport({ text, history, memory, user }) {
-  const t = text.trim();
+function explainPreviousSimply(history) {
+  const prevBot = [...history].reverse().find(m => m.role === 'assistant')?.content || '';
+  if (/WELCOME10|promo|discount|SLIKK200/i.test(prevBot)) {
+    return "In short: add items to your bag, type WELCOME10 at checkout, and it takes 10% off (up to ₹200). Plus, orders over ₹499 ship free.";
+  }
+  if (/order|status|placed|shipped|delivered|cancel/i.test(prevBot)) {
+    return "Orders go through 4 stages: Placed → Shipped → Out for Delivery → Delivered. You can cancel anytime while it's still Placed, and delivery takes 3–5 days.";
+  }
+  if (/color|variant|size/i.test(prevBot)) {
+    return "Each piece lists its available colors under Finish / Variant and sizes XS through XXL. Pick the color and size you want before adding to bag.";
+  }
+  return "Sorry if that was unclear! Which part should I break down — sizing, colors, pricing, promo codes, or orders?";
+}
+
+function handleCasualOrGreeting({ intent, text, history, memory, user }) {
+  const t = normalizeInformalText(text).trim();
   const firstName = memory?.preferredName || (user?.name ? user.name.split(' ')[0] : '');
   const prevBot = [...history].reverse().find(m => m.role === 'assistant')?.content || '';
 
-  const sensitiveWarning = detectSensitiveData(t);
-  if (sensitiveWarning) return { reply: sensitiveWarning };
-
   if (FORGET_RX.test(t)) {
-    return { reply: "Done — I've cleared your saved shopping preferences. Fresh start! What are you looking for today?", forgot: true };
+    return { reply: "Done — I've cleared your saved preferences. Fresh start!", forgot: true, products: [] };
   }
 
-  if (GREETING_RX.test(t)) {
+  if (intent === INTENTS.GREETING || GREETING_RX.test(t)) {
     const hi = firstName
-      ? [`Hey ${firstName}! What are we shopping for today?`, `Hey ${firstName}! Good to see you — looking for anything specific today?`]
-      : ["Hey! Looking for a specific style or outfit today, or just browsing?", "Hey there! What can I help you find today?"];
-    return { reply: pick(hi, t) };
+      ? [`Hey ${firstName}! What's up? How's your day going?`, `Hey ${firstName}! Good to see you — how's your day going?`]
+      : ["Hey! What's up? How's your day going?", "Hey there! How's your day going so far?"];
+    return { reply: pick(hi, t), products: [] };
   }
 
-  if (HOW_ARE_YOU_RX.test(t)) {
-    return { reply: "Doing great, thanks for asking! Ready to help you find pieces, compare options, or check on an order. How's your day going?" };
+  if (/\b(what are you doing|whatcha doing|what u doing)\b/i.test(t)) {
+    return { reply: "Just hanging out here at HOX, ready for a good conversation. What about you?", products: [] };
   }
 
-  if (BORED_RX.test(t)) {
-    return { reply: "Haha, one of those days? Want to chat, do a quick style this-or-that, or look through a few standout pieces?" };
+  if (/\b(just want to chat|want to chat|wanna chat|talk to me|chat with me)\b/i.test(t)) {
+    return { reply: "Haha, absolutely! No shopping pressure here. What's on your mind?", products: [] };
   }
 
-  if (/bored/i.test(prevBot) || /this-or-that/i.test(prevBot)) {
-    if (/\b(game|play|style|yes|sure|yeah)\b/i.test(t)) {
-      return { reply: "Alright, quick pick: Heavyweight oversized hoodie + wide-leg denim, OR crisp tailored blazer + clean leather sneakers? Tell me which one feels more like you." };
+  if (/\b(are you an? ai|are you human|are you a robot|who are you)\b/i.test(t)) {
+    return { reply: "I'm HOX AI — an AI assistant built to chat naturally and help you shop at THE HOX whenever you need.", products: [] };
+  }
+
+  if (/\b(?:(?:i'?m|i am|im|so|feeling|pretty|really)\s+)?bored\b|\b(?:nothing to do|entertain me)\b/i.test(t)) {
+    return { reply: "One of those days? Want to talk about something random or hear a quick joke?", products: [] };
+  }
+
+  if (/bored|something random|hear a quick joke/i.test(prevBot)) {
+    if (/\b(joke|yes|sure|yeah|random|chat|talk)\b/i.test(t)) {
+      return {
+        reply: /\bjoke\b/i.test(t)
+          ? "Why did the minimalist wardrobe refuse to argue? It didn't want any extra baggage."
+          : "I'm down! Anything interesting happening this week — work, a side project, or just taking a breather?",
+        products: [],
+      };
     }
-    if (/\b(chat|talk)\b/i.test(t)) {
-      return { reply: "I'm down! Anything fun coming up this week — a trip, event, or just taking it easy?" };
-    }
   }
 
-  if (JOKE_RX.test(t)) {
+  if (/\b(how are you|how'?s it going|how r u|how are things|how you doing)\b/i.test(t)) {
+    return { reply: "Doing great, thanks for asking! How's your day treating you?", products: [] };
+  }
+
+  if (/\b(tell me a joke|joke|make me laugh|funny)\b/i.test(t)) {
     return {
       reply: pick(
         [
@@ -436,76 +472,62 @@ function handleCasualOrSupport({ text, history, memory, user }) {
         ],
         t
       ),
+      products: [],
     };
   }
 
-  if (CONFUSED_RX.test(t)) return { reply: explainPreviousSimply(history) };
-
-  if (FRUSTRATED_RX.test(t) && !ORDER_RX.test(t) && !CART_RX.test(t)) {
-    return { reply: "Sorry you're having a rough time with that — let's sort it out calmly. Tell me what went wrong and I'll do my best to fix it." };
+  if (CONFUSED_RX.test(t)) return { reply: explainPreviousSimply(history), products: [] };
+  if (THANKS_RX.test(t)) return { reply: pick(["Anytime!", "You got it — glad to help!", "Happy to help!"], t), products: [] };
+  if (BYE_RX.test(t)) return { reply: firstName ? `Catch you later, ${firstName}!` : "Catch you later — take care!", products: [] };
+  if (FRUSTRATED_RX.test(t)) {
+    return { reply: "Sorry you're dealing with a rough day — want to vent or is there something I can help sort out?", products: [] };
+  }
+  if (EXCITED_RX.test(t)) {
+    return { reply: "That's awesome — congrats! Sounds like a great mood today.", products: [] };
   }
 
-  if (EXCITED_RX.test(t) && !/\b(shirt|jacket|coat|hoodie|tee|trouser|bag|sneaker|wear|outfit|dress)\b/i.test(t)) {
-    return { reply: "That sounds awesome — congrats! If you want to put together a sharp outfit for it, just tell me the vibe and your budget." };
-  }
-
-  if (HUMAN_SUPPORT_RX.test(t)) {
-    return {
-      reply:
-        "Of course — if you need human support for a special refund, payment dispute, or delivery change, you can reach our concierge team at support@thehox.atelier with your order ID (or share what happened here first so I can check if we can resolve it right away).",
-    };
-  }
-
-  if (THANKS_RX.test(t)) return { reply: pick(["Anytime! Glad that helped.", "You got it — happy to help."], t) };
-  if (BYE_RX.test(t)) return { reply: firstName ? `Catch you later, ${firstName}!` : "Catch you later — take care!" };
-
-  if (/\b(phone|iphone|laptop|macbook|headphone|earbuds|tv|electronics)\b/i.test(t)) {
-    return {
-      reply: "Slight mix-up — THE HOX curates contemporary fashion & accessories rather than electronics. If you're browsing for outerwear, hoodies, shirts, tees, denim, bags, or sneakers, I can pull options right away!",
-    };
-  }
-
-  return null;
+  return { reply: "I'm here! What's on your mind?", products: [] };
 }
 
-function handleCartAssistant({ text, cartSummary, inStock, lastProducts, discovery }) {
-  const t = text.trim();
+function handleCartOrCheckout({ text, cartSummary, inStock, lastProducts, discovery }) {
+  const t = normalizeInformalText(text).trim();
   const pool = inStock.length ? inStock : lastProducts;
 
-  if (/\b(go to checkout|open checkout|proceed to checkout|checkout now)\b/i.test(t)) {
+  if (/\b(go to checkout|open checkout|proceed to checkout|checkout now|complete checkout|complete order)\b/i.test(t)) {
     if (!cartSummary.length) {
-      return { reply: "Your shopping bag is empty right now. Want me to recommend a few pieces to start with?" };
+      return { reply: "Your shopping bag is empty right now. Tell me what you're looking for if you'd like recommendations first." };
     }
     const totals = calculateCartTotals(cartSummary);
     return {
-      reply: `Your bag has ${cartSummary.reduce((s, i) => s + i.qty, 0)} item(s) totaling ${fmt(totals.total)} (including ${totals.shipping === 0 ? 'free shipping' : fmt(totals.shipping) + ' shipping'}). Tap below whenever you're ready to head to checkout.`,
+      reply: `Your bag has ${cartSummary.reduce((s, i) => s + i.qty, 0)} item(s) totaling ${fmt(totals.total)} (${totals.shipping === 0 ? 'free shipping' : fmt(totals.shipping) + ' shipping'}). Tap below to go to checkout.`,
       pendingAction: { type: 'navigate', path: '/checkout', label: 'Proceed to Checkout' },
     };
   }
 
-  if (/\b(open bag|open my bag|view bag|show bag|what'?s in my (?:cart|bag)|cart total|calculate total)\b/i.test(t)) {
+  if (/\b(open bag|open my bag|view bag|show bag|what'?s in my (?:cart|bag)|my cart total|cart total|calculate total)\b/i.test(t)) {
     if (!cartSummary.length) {
-      return { reply: "Your shopping bag is empty right now. Tell me what you're looking for and I can help you pick something out." };
+      return { reply: "Your bag is empty right now." };
     }
     const promoMatch = t.toUpperCase().match(/\b(WELCOME10|SLIKK200|ARCHIVE20)\b/);
     const totals = calculateCartTotals(cartSummary, promoMatch ? promoMatch[1] : '');
     const itemsLine = cartSummary.map(i => `• ${i.name} (${i.size || 'M'} · ${i.color || 'Obsidian'}) ×${i.qty} — ${fmt(i.price * i.qty)}`).join('\n');
-    const promoLine = totals.promoApplied ? `\n• Promo (${totals.promoCode}): −${fmt(totals.discount)}` : '\n• Tip: code WELCOME10 saves 10% (up to ₹200) at checkout';
+    const promoLine = totals.promoApplied ? `\n• Promo (${totals.promoCode}): −${fmt(totals.discount)}` : '';
     return {
-      reply: `Here's what's in your bag:\n${itemsLine}\n• Shipping: ${totals.shipping === 0 ? 'Free' : fmt(totals.shipping)}${promoLine}\n• Total: ${fmt(totals.total)}`,
+      reply: `Here's your bag:\n${itemsLine}\n• Shipping: ${totals.shipping === 0 ? 'Free' : fmt(totals.shipping)}${promoLine}\n• Total: ${fmt(totals.total)}`,
       pendingAction: { type: 'navigate', path: '/cart', label: 'Open Full Bag' },
     };
   }
 
   const promoOnly = t.toUpperCase().match(/\b(WELCOME10|SLIKK200|ARCHIVE20)\b/);
-  if (promoOnly && /\b(apply|use|code|promo|coupon|discount)\b/i.test(t)) {
+  if (promoOnly || /\b(apply.*coupon|apply.*promo|apply.*code|my coupon)\b/i.test(t)) {
+    const code = promoOnly ? promoOnly[1] : 'WELCOME10';
     if (!cartSummary.length) {
-      return { reply: `Code ${promoOnly[1]} is valid for 10% off (up to ₹200) once you add items to your bag.` };
+      return { reply: `Code ${code} gives 10% off (up to ₹200) once you have items in your bag.` };
     }
-    const totals = calculateCartTotals(cartSummary, promoOnly[1]);
+    const totals = calculateCartTotals(cartSummary, code);
     return {
-      reply: `With ${promoOnly[1]} applied, you save ${fmt(totals.discount)} — bringing your bag total to ${fmt(totals.total)} (shipping: ${totals.shipping === 0 ? 'Free' : fmt(totals.shipping)}). You can enter ${promoOnly[1]} in your Bag or at Checkout.`,
-      pendingAction: { type: 'navigate', path: '/checkout', label: 'Apply at Checkout' },
+      reply: `With ${code} applied, you save ${fmt(totals.discount)} — your total becomes ${fmt(totals.total)} (shipping: ${totals.shipping === 0 ? 'Free' : fmt(totals.shipping)}).`,
+      pendingAction: { type: 'navigate', path: '/checkout', label: `Use ${code} at Checkout` },
     };
   }
 
@@ -513,25 +535,27 @@ function handleCartAssistant({ text, cartSummary, inStock, lastProducts, discove
     const target = findMentionedProduct(t, cartSummary);
     if (target) {
       return {
-        reply: `Want me to remove ${target.name} (${target.size || 'M'} · ${target.color || 'Obsidian'}) from your bag?`,
+        reply: `Confirm removing ${target.name} (${target.size || 'M'} · ${target.color || 'Obsidian'}) from your bag?`,
         pendingAction: {
           type: 'remove_from_cart',
           cartKey: target.cartKey,
           productId: target._id,
           productName: target.name,
-          label: `Confirm Remove`,
+          label: 'Confirm Remove',
         },
       };
     }
   }
 
-  const qtyMatch = t.match(/\b(?:update|change|set)\s+(?:quantity|qty)\s+(?:to\s+)?(\d+)\b/i);
+  const qtyWordMap = { one: 1, two: 2, three: 3, four: 4, five: 5 };
+  const normalizedQtyText = t.replace(/\b(one|two|three|four|five)\b/gi, m => qtyWordMap[m.toLowerCase()]);
+  const qtyMatch = normalizedQtyText.match(/\b(?:update|change|set)\s+(?:quantity|qty)\s+(?:to\s+)?(\d+)\b/i);
   if (qtyMatch && cartSummary.length) {
     const qty = Math.max(1, Math.min(10, parseInt(qtyMatch[1], 10)));
     const target = findMentionedProduct(t, cartSummary);
     if (target) {
       return {
-        reply: `Should I update ${target.name} quantity to ${qty}?`,
+        reply: `Update ${target.name} quantity to ${qty}?`,
         pendingAction: {
           type: 'update_qty',
           cartKey: target.cartKey,
@@ -547,18 +571,18 @@ function handleCartAssistant({ text, cartSummary, inStock, lastProducts, discove
     const target = findMentionedProduct(t, pool);
     if (target) {
       if (target.stock <= 0) {
-        return { reply: `Sorry, ${target.name} is currently sold out so I can't add it to your bag. Would you like me to suggest a similar available piece?` };
+        return { reply: `Sorry, ${target.name} is sold out right now so I can't add it.` };
       }
       const sizeMatch = t.match(/\b(xs|s|m|l|xl|xxl)\b/i);
       const size = sizeMatch ? sizeMatch[1].toUpperCase() : discovery.size || 'M';
       const variants = target.variants || [];
       const colorMatch = variants.find(v => t.toLowerCase().includes((v.name || '').toLowerCase()));
       const color = colorMatch ? colorMatch.name : variants[0]?.name || 'Obsidian';
-      const countMatch = t.match(/\b(\d+)\b/);
+      const countMatch = normalizedQtyText.match(/\b(\d+)\b/);
       const qty = countMatch && Number(countMatch[1]) <= 5 ? Math.max(1, Number(countMatch[1])) : 1;
 
       return {
-        reply: `Ready to add ${qty} × ${target.name} (Size ${size} · ${color}, ${fmt(target.price * qty)}) to your bag — confirm below?`,
+        reply: `Add ${qty} × ${target.name} (Size ${size} · ${color}, ${fmt(target.price * qty)}) to your bag?`,
         pendingAction: {
           type: 'add_to_cart',
           product: brief(target),
@@ -574,86 +598,261 @@ function handleCartAssistant({ text, cartSummary, inStock, lastProducts, discove
   return null;
 }
 
-function handleBuiltInConversation({
-  text,
-  history,
-  memory,
-  discovery,
-  inStock,
-  outOfStockMatches,
-  complementary,
-  lastProducts,
-  orders,
-  loggedIn,
-  cartSummary,
-}) {
-  const t = text.trim();
+function handleOrderOrSupport({ intent, text, orders, loggedIn }) {
+  const t = normalizeInformalText(text).trim();
 
-  const casual = !ORDER_RX.test(t) && !CART_RX.test(t) ? handleCasualOrSupport({ text: t, history, memory }) : null;
-  if (casual) return { ...casual, products: [] };
-
-  // Order tracking, cancellation & after-sales support
-  if (ORDER_RX.test(t)) {
-    if (!loggedIn) {
+  if (intent === INTENTS.CUSTOMER_SUPPORT) {
+    if (HUMAN_SUPPORT_RX.test(t)) {
       return {
-        reply: "I can pull up your live order details once you're signed in. Standard delivery takes 3–5 days, 7-day returns apply after delivery, and orders can be cancelled anytime while they're still \"Placed\".",
-        pendingAction: { type: 'navigate', path: '/login', label: 'Sign In to View Orders' },
+        reply:
+          "If you need a human specialist for a refund, payment issue, or delivery change, contact support@thehox.atelier with your order ID (or share the details here so I can check what's possible right away).",
         products: [],
       };
     }
-    if (!orders.length) {
-      return { reply: "You haven't placed any orders on this account yet. Once you place one, I can track every delivery milestone or help with cancellations right here.", products: [] };
-    }
-
-    if (/\bcancel\b/i.test(t)) {
-      const codeMatch = t.match(/#?([a-f0-9]{6})\b/i);
-      const targetOrder = codeMatch
-        ? orders.find(o => String(o._id).slice(-6).toLowerCase() === codeMatch[1].toLowerCase())
-        : orders[0];
-      if (!targetOrder) {
-        return { reply: "I couldn't find that order ID under your account. Want me to list your recent orders instead?", products: [] };
-      }
-      const shortId = String(targetOrder._id).slice(-6).toUpperCase();
-      if (targetOrder.status !== 'Placed') {
-        return {
-          reply: `Order #${shortId} is currently "${targetOrder.status}", so it can't be self-cancelled online (cancellations are only open while status is "Placed"). For urgent help, reach out to support@thehox.atelier with #${shortId}.`,
-          products: [],
-        };
-      }
+    if (POLICY_RX.test(t)) {
       return {
-        reply: `Order #${shortId} (${fmt(targetOrder.total)}) is still in "Placed" status and eligible for cancellation. Confirm below if you want me to cancel it and restore the items to stock.`,
-        pendingAction: {
-          type: 'cancel_order',
-          orderId: targetOrder._id,
-          orderCode: shortId,
-          label: `Confirm Cancel #${shortId}`,
-        },
+        reply:
+          "Express shipping is free above ₹499 (₹49 flat below), arriving in 3–5 days. Cash/Pay/UPI on Delivery and 7-day returns or exchanges are supported.",
         products: [],
       };
     }
+  }
 
-    const lines = orders.map(
-      o => `• #${String(o._id).slice(-6).toUpperCase()} — ${o.status} — ${fmt(o.total)} (${o.items.map(i => `${i.name} ×${i.qty}`).join(', ')})`
-    );
+  if (!loggedIn) {
     return {
-      reply: `Here's the latest on your ${orders.length === 1 ? 'order' : 'orders'}:\n${lines.join('\n')}\n\nStandard delivery takes 3–5 days. Need to cancel a "Placed" order or have a return question?`,
+      reply:
+        "Please sign in first so I can pull up your private order details. Delivery usually takes 3–5 days, and orders can be cancelled while they're still in \"Placed\" status.",
+      pendingAction: { type: 'navigate', path: '/login', label: 'Sign In to View Orders' },
+      products: [],
+    };
+  }
+  if (!orders.length) {
+    return { reply: "You don't have any orders on this account yet.", products: [] };
+  }
+
+  if (/\bcancel\b/i.test(t)) {
+    const codeMatch = t.match(/#?([a-f0-9]{6})\b/i);
+    const targetOrder = codeMatch
+      ? orders.find(o => String(o._id).slice(-6).toLowerCase() === codeMatch[1].toLowerCase())
+      : orders[0];
+    if (!targetOrder) {
+      return { reply: "I couldn't find that order ID on your account.", products: [] };
+    }
+    const shortId = String(targetOrder._id).slice(-6).toUpperCase();
+    if (targetOrder.status !== 'Placed') {
+      return {
+        reply: `Order #${shortId} is currently "${targetOrder.status}", so self-cancellation isn't available anymore (only "Placed" orders can be cancelled). Reach out to support@thehox.atelier with #${shortId} for manual help.`,
+        products: [],
+      };
+    }
+    return {
+      reply: `Order #${shortId} (${fmt(targetOrder.total)}) is in "Placed" status. Confirm below to cancel it and restore the items to stock.`,
+      pendingAction: {
+        type: 'cancel_order',
+        orderId: targetOrder._id,
+        orderCode: shortId,
+        label: `Confirm Cancel #${shortId}`,
+      },
       products: [],
     };
   }
 
-  // Cart & Checkout assistant
-  const cartResult = handleCartAssistant({ text: t, cartSummary, inStock, lastProducts, discovery });
-  if (cartResult) return { ...cartResult, products: [] };
+  const lines = orders.map(
+    o => `• #${String(o._id).slice(-6).toUpperCase()} — ${o.status} — ${fmt(o.total)} (${o.items.map(i => `${i.name} ×${i.qty}`).join(', ')})`
+  );
+  return {
+    reply: `Here's where your ${orders.length === 1 ? 'order stands' : 'orders stand'}:\n${lines.join('\n')}`,
+    products: [],
+  };
+}
 
-  // Side-by-side product comparison
-  if (COMPARE_RX.test(t)) {
-    const nonCompareWords = parseQuery(t).words.filter(w => !['them', 'these', 'those', 'both', 'two', 'three'].includes(w));
+function formatSearchResponse({ text, parsed, discovery, searchResult, lastProducts }) {
+  const { inStock, outOfStockMatches, nearestFallback, reason, effectiveMax } = searchResult;
+
+  if (outOfStockMatches.length) {
+    const oos = outOfStockMatches[0];
+    if (nearestFallback.length) {
+      return {
+        reply: `Sorry, ${oos.name} is currently out of stock. Here are the closest in-stock ${oos.category.toLowerCase()} options available right now:`,
+        products: nearestFallback.slice(0, 3),
+      };
+    }
+    return { reply: `Sorry, ${oos.name} is currently out of stock and there aren't similar pieces in stock right now.`, products: [] };
+  }
+
+  if (reason === 'same_product_has_color' && inStock.length) {
+    const p = inStock[0];
+    return {
+      reply: `${p.name} (${fmt(p.price)}) is available in ${discovery.color} — its full color lineup is ${formatColorList(p)}.`,
+      products: [p],
+    };
+  }
+
+  if (!inStock.length) {
+    if (reason === 'no_cheaper_in_filter') {
+      const catLabel = discovery.category || 'this selection';
+      const minShown = lastProducts.length ? Math.min(...lastProducts.map(p => p.price)) : null;
+      if (nearestFallback.length) {
+        return {
+          reply: `${minShown ? `${fmt(minShown)} is already the lowest price in ${catLabel}` : `Nothing cheaper is available in ${catLabel}`} right now. If you're open to other categories, these are our most affordable options:`,
+          products: nearestFallback.slice(0, 3),
+        };
+      }
+      return { reply: `Nothing cheaper is available in ${catLabel} right now — you've already seen the lowest-priced match.`, products: [] };
+    }
+
+    if (reason === 'no_more_options') {
+      return { reply: `You've seen all available ${discovery.category || 'matching'} options for those filters right now. Want to loosen the price or color filter?`, products: [] };
+    }
+
+    if (nearestFallback.length) {
+      const cheapest = nearestFallback[0];
+      const filterDesc = [
+        discovery.fit,
+        discovery.color,
+        discovery.category ? discovery.category.toLowerCase() : 'pieces',
+        effectiveMax ? `under ${fmt(effectiveMax)}` : '',
+      ]
+        .filter(Boolean)
+        .join(' ');
+      return {
+        reply: `No ${filterDesc} matched right now — ${discovery.category || 'these'} currently start at ${fmt(cheapest.price)} (${cheapest.name}). Here are the closest options in stock:`,
+        products: nearestFallback.slice(0, 3),
+      };
+    }
+
+    return {
+      reply: "I couldn't find an exact match in stock for those filters. Want to adjust the budget, color, or category?",
+      products: [],
+    };
+  }
+
+  // Build crisp, non-repetitive recommendation message
+  const shown = inStock.slice(0, 3);
+  const filterTags = [discovery.fit, discovery.color, discovery.category].filter(Boolean);
+  const header = parsed.isCheaperQuery
+    ? `Here ${shown.length === 1 ? 'is a cheaper option' : 'are cheaper options'} matching your filters:`
+    : parsed.isLatest
+      ? 'Here are the latest arrivals matching that:'
+      : filterTags.length
+        ? `Here's what matches (${filterTags.join(' · ')}${effectiveMax ? ` · under ${fmt(effectiveMax)}` : ''}):`
+        : 'Here are the best matches from the catalog:';
+
+  const lines = shown.map(p => {
+    const snippet = p.description ? p.description.split('.')[0] : '';
+    return `• **${p.name}** — ${fmt(p.price)} (★ ${p.rating || 4.5}, ${p.stock} in stock) · Colors: ${formatColorList(p)}${snippet ? ` — ${snippet}` : ''}`;
+  });
+
+  return {
+    reply: `${header}\n${lines.join('\n')}`,
+    products: shown,
+  };
+}
+
+function buildSystemPrompt({ intent, user, memory, discovery, catalog, outOfStockText, ordersText, cartText }) {
+  const userName = memory?.preferredName || (user?.name ? user.name.split(' ')[0] : '');
+  const memBits = [];
+  if (userName) memBits.push(`Customer first name: ${userName}`);
+  if (memory?.preferredSize) memBits.push(`Preferred size: ${memory.preferredSize}`);
+  if (memory?.favoriteColors?.length) memBits.push(`Preferred colors: ${memory.favoriteColors.join(', ')}`);
+  if (memory?.favoriteCategories?.length) memBits.push(`Favorite categories: ${memory.favoriteCategories.join(', ')}`);
+  if (memory?.budgetMax) memBits.push(`Budget ceiling: ${fmt(memory.budgetMax)}`);
+  if (discovery?.category) memBits.push(`Active category: ${discovery.category}`);
+  if (discovery?.color) memBits.push(`Active color filter: ${discovery.color}`);
+  if (discovery?.fit) memBits.push(`Active fit filter: ${discovery.fit}`);
+  if (discovery?.budgetMax) memBits.push(`Active max budget: ${fmt(discovery.budgetMax)}`);
+
+  return `You are HOX AI, a friendly, stylish, intelligent AI shopping companion and fashion consultant for THE HOX (contemporary Indian fashion store; INR ₹).
+
+DETECTED CONVERSATION MODE: ${intent}
+
+CORE RULES:
+1. If mode is GREETING or CASUAL_CHAT: respond warmly, casually, and concisely like a real human conversation. DO NOT recommend products, pitch sales, or list catalog items.
+2. Never sound robotic, scripted, or overly formal. Avoid repeating greetings or ending every reply with a question or sales pitch.
+3. Understand informal phrasing, typos, and cumulative context (category, price, color, fit) without repeating questions already answered.
+4. Only cite real products, prices, colors, ratings, and stock from the catalog below. Never invent products, prices, or order status.
+5. Never claim a cart or order action succeeded unless confirmed, and never ask for passwords, OTPs, or full card details.
+
+STORE FACTS:
+- Sizes: XS, S, M, L, XL, XXL | Shipping: Free > ₹499 (₹49 flat below), 3–5 days
+- Returns: 7-day returns/exchanges; COD/UPI on delivery; cancel allowed while order is "Placed"
+- Promos: WELCOME10, SLIKK200, ARCHIVE20 (10% off up to ₹200) | Human escalation: support@thehox.atelier
+
+CUSTOMER PROFILE & CONTEXT:
+${memBits.length ? memBits.join(' | ') : 'Guest / no active filters'}
+
+SHOPPING BAG:
+${cartText}
+
+MATCHING CATALOG DATA:
+${catalog}
+
+OUT-OF-STOCK MATCHES:
+${outOfStockText}
+
+CUSTOMER ORDERS:
+${ordersText}`;
+}
+
+async function handleBuiltInConversation({
+  intent,
+  text,
+  history,
+  memory,
+  discovery,
+  searchResult,
+  outfitResult,
+  lastProducts,
+  orders,
+  loggedIn,
+  cartSummary,
+  user,
+}) {
+  const norm = normalizeInformalText(text).trim();
+  const parsed = parseQuery(norm);
+
+  const sensitive = detectSensitiveData(text);
+  if (sensitive) return { reply: sensitive, products: [] };
+
+  // 1. Strict isolation for GREETING and CASUAL_CHAT
+  if (intent === INTENTS.GREETING || intent === INTENTS.CASUAL_CHAT) {
+    return handleCasualOrGreeting({ intent, text: norm, history, memory, user });
+  }
+
+  // 2. Orders & Customer Support
+  if (intent === INTENTS.ORDER_TRACKING || intent === INTENTS.CUSTOMER_SUPPORT) {
+    return handleOrderOrSupport({ intent, text: norm, orders, loggedIn });
+  }
+
+  // 3. Cart & Checkout assistance
+  if (intent === INTENTS.CART_MANAGEMENT || intent === INTENTS.CHECKOUT_ASSISTANCE) {
+    const cartRes = handleCartOrCheckout({
+      text: norm,
+      cartSummary,
+      inStock: searchResult.inStock,
+      lastProducts,
+      discovery,
+    });
+    if (cartRes) return { ...cartRes, products: [] };
+  }
+
+  // 4. Fashion Styling Intelligence
+  if (outfitResult) {
+    return outfitResult;
+  }
+
+  // 5. Product Comparison
+  if (intent === INTENTS.PRODUCT_COMPARISON) {
+    const pronounRef = /\b(them|these|those|both)\b/i.test(norm);
+    const nonCompareWords = parsed.words.filter(
+      w => !['them', 'these', 'those', 'both', 'two', 'three', 'hoodie', 'hoodies', 'shirt', 'shirts', 'jacket', 'jackets', 'trouser', 'trousers', 'piece', 'pieces'].includes(w)
+    );
     const pool =
-      lastProducts.length >= 2 && nonCompareWords.length === 0
+      lastProducts.length >= 2 && (pronounRef || nonCompareWords.length === 0)
         ? lastProducts
-        : inStock.length >= 2
-          ? inStock
-          : [...lastProducts, ...inStock];
+        : searchResult.inStock.length >= 2
+          ? searchResult.inStock
+          : [...lastProducts, ...searchResult.inStock];
     const unique = [];
     const seen = new Set();
     for (const p of pool) {
@@ -666,143 +865,94 @@ function handleBuiltInConversation({
     const comparison = buildComparison(unique);
     if (comparison) {
       return {
-        reply: `Here's a side-by-side comparison. ${comparison.summary} Which matters more to you here — budget or fabric/style?`,
+        reply: `Here's a side-by-side comparison. ${comparison.summary}`,
         comparison,
         products: unique.slice(0, 3),
       };
     }
-    return { reply: "Tell me which two pieces or categories you'd like to compare (for example, \"compare trench coat and blazer\") and I'll put them side by side.", products: [] };
-  }
-
-  // Out-of-stock apology + alternatives
-  if (outOfStockMatches.length) {
-    const oos = outOfStockMatches[0];
-    if (inStock.length) {
-      return {
-        reply: `Sorry — ${oos.name} is currently out of stock. Here are the closest in-stock ${oos.category.toLowerCase()} alternatives available right now:`,
-        products: inStock.slice(0, 3),
-      };
-    }
-    return { reply: `Sorry, ${oos.name} is currently out of stock and I don't have an exact match in stock right now. Want to browse another category?`, products: [] };
-  }
-
-  // Color follow-up on discussed products
-  if (COLOR_Q_RX.test(t) && (lastProducts.length || inStock.length)) {
-    const nonColorWords = parseQuery(t).words.filter(w => !['color', 'colour', 'shade', 'finish', 'variant'].includes(w));
-    const targetList = lastProducts.length && nonColorWords.length === 0 ? lastProducts : inStock.length ? inStock : lastProducts;
-    if (targetList.length) {
-      const summary = targetList
-        .slice(0, 2)
-        .map(p => `${p.name} comes in ${formatColorList(p)}`)
-        .join(' · ');
-      return {
-        reply: `Available colors: ${summary}. Want me to add one of these to your bag, or check another shade?`,
-        products: targetList.slice(0, 2),
-      };
-    }
-  }
-
-  // Size / fit guide
-  if (SIZE_Q_RX.test(t) && !inStock.length) {
-    const sizeNote = memory?.preferredSize ? `I've noted you usually wear ${memory.preferredSize}. ` : '';
     return {
-      reply: `${sizeNote}We carry XS, S, M, L, XL, and XXL. Boxy hoodies and overshirts have a relaxed fit, while tailored blazers and poplin shirts run true to size.`,
+      reply: "Tell me which two pieces or categories you'd like to compare (for example, \"compare trench coat and blazer\").",
       products: [],
     };
   }
 
-  // Policies / promo info
-  if (POLICY_RX.test(t) && !CATEGORY_HINTS.some(h => h.rx.test(t))) {
-    if (/promo|coupon|code|discount|welcome|slikk|archive/i.test(t)) {
-      return { reply: "Valid promo codes right now are WELCOME10, SLIKK200, and ARCHIVE20 (10% off up to ₹200). Orders above ₹499 also ship free.", products: [] };
+  // 6. Product Details / Color / Size follow-up
+  if (intent === INTENTS.PRODUCT_DETAILS && (lastProducts.length || searchResult.inStock.length)) {
+    const pool = lastProducts.length ? lastProducts : searchResult.inStock;
+    if (/\b(color|colour|shade|finish|variant)\b/i.test(norm)) {
+      const summary = pool.slice(0, 2).map(p => `${p.name} comes in ${formatColorList(p)}`).join(' · ');
+      return { reply: `Available colors: ${summary}.`, products: pool.slice(0, 2) };
     }
-    return { reply: "Express shipping is free above ₹499 (₹49 flat below), arriving in 3–5 days. Cash/Pay/UPI on Delivery and 7-day returns or exchanges are supported.", products: [] };
-  }
-
-  // Specific detail follow-up ("first one", "tell me more")
-  if (/\b(first|1st|second|2nd|third|3rd|tell me more|details|about it|that one)\b/i.test(t) && lastProducts.length) {
-    const item = findMentionedProduct(t, lastProducts);
+    const item = findMentionedProduct(norm, pool);
     if (item) {
       return {
-        reply: `${item.name} — ${fmt(item.price)} (★ ${item.rating || 4.5}, ${item.stock} in stock).\n• Available colors: ${formatColorList(item)}\n• Details: ${item.description}\nWant me to add it to your bag or compare it with another option?`,
+        reply: `${item.name} — ${fmt(item.price)} (★ ${item.rating || 4.5}, ${item.stock} in stock).\n• Colors: ${formatColorList(item)}\n• Sizes: ${VALID_SIZES.join(', ')}\n• Details: ${item.description}`,
         products: [item],
       };
     }
   }
 
-  // Broad discovery question when user names just a broad category without budget/use/color
-  const parsed = parseQuery(t);
-  const justBroadCategory =
-    CATEGORY_HINTS.some(h => h.rx.test(t)) &&
-    !parsed.max &&
-    !parsed.min &&
-    !discovery.budgetMax &&
-    !discovery.useCase &&
-    !discovery.color &&
-    t.split(/\s+/).length <= 5 &&
-    !/\b(all|show|recommend|suggest|best|trending|cheaper)\b/i.test(t);
-
-  if (justBroadCategory && inStock.length) {
-    const catName = CATEGORY_HINTS.find(h => h.rx.test(t)).category;
+  // 7. Broad Product Discovery
+  if (intent === INTENTS.PRODUCT_DISCOVERY) {
+    const cat = discovery.category || CATEGORY_HINTS.find(h => h.rx.test(norm))?.category || 'pieces';
     return {
-      reply: `Sure! For ${catName.toLowerCase()}, what's the occasion or vibe you're going for (casual everyday, office, or layering) — and roughly what budget do you have in mind?`,
-      products: inStock.slice(0, 2),
+      reply: `Sure! For ${cat.toLowerCase()}, what kind of vibe are you going for (casual everyday, smart/office, or layering) — and roughly what budget do you have in mind?`,
+      products: [],
     };
   }
 
-  // Personalized recommendations with WHY + specs + complementary + offer
-  if (inStock.length) {
-    const top = inStock[0];
-    const runner = inStock[1];
-    const why = buildWhyReason(top, discovery);
-    const lines = [
-      `• **${top.name}** (${fmt(top.price)}, ★ ${top.rating || 4.5}, ${top.stock} in stock) — ${why}. Colors: ${formatColorList(top)}.`,
-    ];
-    if (runner) {
-      lines.push(`• **${runner.name}** (${fmt(runner.price)}, ★ ${runner.rating || 4.5}) — great alternative if you want another silhouette.`);
-    }
-    const compHint = complementary && complementary._id.toString() !== top._id.toString()
-      ? `\n\nPairs nicely with ${complementary.name} (${fmt(complementary.price)}) if you're building a full outfit.`
-      : '';
-    const offerHint = top.price > 499 ? ' Ships free, and code WELCOME10 takes 10% off (up to ₹200).' : '';
+  // 8. Product Search & Price Filter
+  if (intent === INTENTS.PRODUCT_SEARCH || intent === INTENTS.PRICE_FILTER) {
+    return formatSearchResponse({ text: norm, parsed, discovery, searchResult, lastProducts });
+  }
 
+  // 9. General Questions (off-catalog items, size guide, general policy)
+  if (/\b(phones?|iphones?|laptops?|macbooks?|headphones?|earbuds?|tvs?|televisions?|electronics|gadgets?)\b/i.test(norm)) {
     return {
-      reply: `Here's what fits best:\n${lines.join('\n')}${compHint}${offerHint}\n\nWant to compare these side-by-side or add one to your bag?`,
-      products: inStock.slice(0, 3),
+      reply: "THE HOX focuses on contemporary fashion & accessories rather than electronics — if you're looking for hoodies, outerwear, shirts, denim, bags, or sneakers, I can pull options right away.",
+      products: [],
     };
   }
 
-  if (parsed.max || parsed.min) {
+  if (/\b(size|sizes|sizing|fit)\b/i.test(norm)) {
     return {
-      reply: `Nothing in stock right now matches that exact budget (${parsed.min ? `from ${fmt(parsed.min)}` : ''}${parsed.max ? ` under ${fmt(parsed.max)}` : ''}). Our pieces generally start at ₹1,690 — want me to show options near that price?`,
+      reply: "All HOX pieces come in XS through XXL. Boxy hoodies and overshirts have a relaxed fit, while blazers and poplin shirts run true to size.",
+      products: [],
+    };
+  }
+
+  if (POLICY_RX.test(norm)) {
+    return {
+      reply: "Express shipping is free above ₹499 (₹49 flat below) and takes 3–5 days. Cash/UPI on Delivery, 7-day returns, and promo codes like WELCOME10 (10% off up to ₹200) are supported.",
       products: [],
     };
   }
 
   return {
-    reply: "Tell me a bit more about what you're after — category (hoodies, outerwear, shirts, denim, accessories), preferred colors, or budget — and I'll narrow down the best matches.",
+    reply: "I'm happy to chat or help you find something — tell me what vibe, category, or budget you have in mind whenever you feel like browsing.",
     products: [],
   };
 }
 
 module.exports = {
+  INTENTS,
   PROMO_CODES,
   VALID_SIZES,
-  ORDER_RX,
-  FORGET_RX,
-  COMPARE_RX,
-  CART_RX,
   fmt,
   brief,
+  formatColorList,
+  formatCartText,
   parseQuery,
   extractMemoryUpdates,
   mergeMemory,
   extractDiscoveryUpdates,
+  classifyIntent,
   searchCatalog,
+  buildOutfitRecommendation,
   buildComparison,
   calculateCartTotals,
-  formatColorList,
-  formatCartText,
   buildSystemPrompt,
   handleBuiltInConversation,
+  STYLING_RX,
+  FORGET_RX,
 };
