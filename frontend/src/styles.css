@@ -66,6 +66,9 @@
 
   --shadow-editorial: 0 24px 64px rgba(0, 0, 0, 0.65);
   --shadow-soft: 0 12px 32px rgba(0, 0, 0, 0.4);
+  --bg-dropdown: #181513;
+  --bg-dropdown-hover: rgba(243, 237, 227, 0.06);
+  --shadow-dropdown: 0 24px 60px rgba(0, 0, 0, 0.65);
   --ease-luxury: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -119,6 +122,9 @@
   --showroom-title-shadow: 0 12px 32px rgba(120, 84, 59, 0.14);
   --shadow-editorial: 0 20px 48px rgba(23, 20, 18, 0.12);
   --shadow-soft: 0 10px 26px rgba(23, 20, 18, 0.08);
+  --bg-dropdown: #ffffff;
+  --bg-dropdown-hover: #f7f3ec;
+  --shadow-dropdown: 0 18px 46px rgba(23, 20, 18, 0.14);
 }
 
 *,
@@ -333,6 +339,171 @@ select option {
 
 .glass-pill-btn:active {
   transform: scale(0.96);
+}
+
+.glass-pill-btn.is-active {
+  border-color: var(--warm-brown);
+  background: var(--bg-glass-hover);
+  box-shadow: inset 0 -2px 0 var(--warm-brown);
+}
+
+/* ==========================================================================
+   NAVBAR PROFILE DROPDOWN (THE HOX EDITION)
+   ========================================================================== */
+
+.nav-profile-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.nav-profile-dropdown {
+  position: absolute;
+  top: calc(100% + 12px);
+  right: -14px;
+  width: 288px;
+  max-width: calc(100vw - 24px);
+  max-height: calc(100dvh - 88px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--bg-dropdown);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-dropdown);
+  padding: 18px 18px 12px;
+  z-index: 1020;
+  color: var(--text-primary);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(-8px) scale(0.985);
+  transform-origin: top right;
+  transition:
+    opacity 0.22s var(--ease-luxury),
+    transform 0.22s var(--ease-luxury),
+    visibility 0.22s ease;
+}
+
+.nav-profile-dropdown.is-open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateY(0) scale(1);
+}
+
+.profile-dd-welcome {
+  padding-bottom: 14px;
+}
+
+.profile-dd-title {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--cream);
+  letter-spacing: 0.01em;
+}
+
+.profile-dd-sub {
+  margin-top: 4px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+
+.profile-dd-auth-btn {
+  margin-top: 13px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 9px 18px;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--warm-brown);
+  background: transparent;
+  color: var(--warm-brown);
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease, transform 0.2s var(--ease-luxury);
+}
+
+.profile-dd-auth-btn:hover {
+  background: var(--warm-brown);
+  color: var(--pure-white);
+  border-color: var(--warm-brown);
+  transform: translateY(-1px);
+}
+
+.profile-dd-auth-btn:active {
+  transform: scale(0.98);
+}
+
+.profile-dd-divider {
+  height: 1px;
+  background: var(--border-subtle);
+  margin: 6px -18px;
+}
+
+.profile-dd-section {
+  display: flex;
+  flex-direction: column;
+  padding: 6px 0;
+}
+
+.profile-dd-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  margin: 0 -10px;
+  width: calc(100% + 20px);
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  text-align: left;
+  transition: background 0.18s ease, color 0.18s ease, padding-left 0.18s var(--ease-luxury);
+}
+
+.profile-dd-item:hover,
+.profile-dd-item:focus-visible {
+  background: var(--bg-dropdown-hover);
+  color: var(--cream);
+  padding-left: 14px;
+  outline: none;
+}
+
+.profile-dd-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: var(--radius-pill);
+  background: var(--warm-brown);
+  color: var(--pure-white);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.profile-dd-count {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.profile-dd-logout {
+  color: var(--danger-text);
+  margin-top: 2px;
+}
+
+.profile-dd-logout:hover,
+.profile-dd-logout:focus-visible {
+  color: var(--danger-text);
 }
 
 .glass-icon-btn {
@@ -2389,6 +2560,12 @@ select option {
   .hide-xs {
     display: none;
   }
+  .nav-profile-dropdown {
+    position: fixed;
+    top: calc(56px + env(safe-area-inset-top, 0px));
+    right: 10px;
+    width: min(296px, calc(100vw - 20px));
+  }
 }
 
 @media (max-width: 420px) {
@@ -2400,20 +2577,20 @@ select option {
     gap: 4px;
   }
   .glass-pill-btn {
-    height: 34px;
+    height: 30px;
   }
   .glass-icon-btn,
   .glass-mobile-icon {
-    width: 34px;
-    height: 34px;
+    width: 30px;
+    height: 30px;
   }
   .nav-brand-center {
-    padding: 6px 10px;
+    padding: 5px 9px;
   }
   .nav-brand-title {
-    font-size: 11px;
-    letter-spacing: 0.18em;
-    padding-left: 0.18em;
+    font-size: 10.5px;
+    letter-spacing: 0.16em;
+    padding-left: 0.16em;
   }
 }
 

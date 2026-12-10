@@ -13,6 +13,7 @@ import Checkout from './pages/Checkout.jsx';
 import Orders from './pages/Orders.jsx';
 import Auth from './pages/Auth.jsx';
 import Admin from './pages/Admin.jsx';
+import Services from './pages/Services.jsx';
 
 export default function App() {
   const { user, toast } = useStore();
@@ -49,6 +50,7 @@ export default function App() {
           <Route path="/checkout" element={<Checkout />} />
           <Route path="/orders" element={user ? <Orders /> : <Navigate to="/login" />} />
           <Route path="/account" element={user ? <Orders /> : <Navigate to="/login" />} />
+          <Route path="/services/:topic" element={<Services />} />
           <Route path="/login" element={<Auth mode="login" />} />
           <Route path="/register" element={<Auth mode="register" />} />
           <Route path="/admin" element={user?.role === 'admin' ? <Admin /> : <Navigate to="/login" />} />
