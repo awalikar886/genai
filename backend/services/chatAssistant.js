@@ -1,5 +1,5 @@
 const STOP = new Set(
-  'a an the i me my we you your is are am be to for of in on at with and or but suggest show find recommend recommendation good best some any please can could would should want need looking look give tell what which who how do does did that this it its us under below over above than less more within upto up cheap cheaper budget around about suitable get buy one ones something hello hey between thanks thank hi yo okay ok come available option options detail details price cost much have got there them they make made work works mean really actually just even still compare comparison vs versus difference better'.split(
+  'a an the i me my we you your is are am be to for of in on at with and or but suggest show find recommend recommendation good best top two three four five some any please can could would should want need looking look give tell what which who how do does did that this it its us under below over above than less more within upto up cheap cheaper budget around about suitable get buy one ones something hello hey between thanks thank hi yo okay ok come available option options detail details price cost much have got there them they make made work works mean really actually just even still compare comparison vs versus difference better'.split(
     ' '
   )
 );
@@ -111,7 +111,7 @@ function parseQuery(text) {
     .replace(/[^a-z0-9\s]/g, ' ')
     .split(/\s+/)
     .filter(w => w.length > 2 && !STOP.has(w) && !/^\d+k?$/.test(w))
-    .map(w => w.replace(/(ies)$/i, 'y').replace(/(es|s)$/, ''));
+    .map(w => (w === 'hoodies' ? 'hoodie' : w.replace(/(ies)$/i, 'y').replace(/(es|s)$/, '')));
   return { min, max, words };
 }
 
@@ -223,10 +223,15 @@ async function searchCatalog(Product, text, memory = {}, discovery = {}) {
   let inStock = [];
   if (hit.length) {
     inStock = hit.slice(0, 5).map(x => x.p);
-  } else if (discovery?.category) {
-    const catMatches = scored.filter(x => x.p.category === discovery.category).sort((a, b) => b.score - a.score || b.p.rating - a.p.rating);
-    inStock = catMatches.slice(0, 5).map(x => x.p);
-  } else if (words.length === 0) {
+  }
+  if (inStock.length < 3 && discovery?.category) {
+    const seenIds = new Set(inStock.map(p => String(p._id)));
+    const catMatches = scored
+      .filter(x => x.p.category === discovery.category && !seenIds.has(String(x.p._id)))
+      .sort((a, b) => b.score - a.score || b.p.rating - a.p.rating)
+      .map(x => x.p);
+    inStock = [...inStock, ...catMatches].slice(0, 5);
+  } else if (!inStock.length && words.length === 0) {
     inStock = scored.sort((a, b) => b.score - a.score || b.p.rating - a.p.rating).slice(0, 5).map(x => x.p);
   }
 
