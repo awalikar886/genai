@@ -22,7 +22,13 @@ app.use(
   })
 );
 
-app.get('/api/health', (_, res) => res.json({ ok: true, ai: !!process.env.ANTHROPIC_API_KEY }));
+app.get('/api/health', (_, res) =>
+  res.json({
+    ok: true,
+    ai: !!process.env.ANTHROPIC_API_KEY,
+    db: mongoose.connection.readyState === 1,
+  })
+);
 app.use('/api/auth', require('./routes/auth'));
 app.use('/api/products', require('./routes/products'));
 app.use('/api/product-media', require('./routes/productMedia'));
@@ -47,25 +53,63 @@ app.use((err, req, res, next) => {
   res.status(err.status || 500).json({ message: err.message || 'Server error' });
 });
 
+let connectPromise = null;
+let seededDone = false;
+
 async function connect() {
-  const uri = process.env.MONGO_URI || process.env.MONGO_URL || 'mongodb://127.0.0.1:27017/ecom_ai';
-  try {
-    await mongoose.connect(uri, { dbName: process.env.MONGO_DB || 'ecom_ai', serverSelectionTimeoutMS: 5000 });
-    console.log('Connected to MongoDB');
-  } catch (e) {
-    console.log('MongoDB not reachable. Starting a temporary in-memory database (first run downloads it, please wait)...');
-    try {
-      const { MongoMemoryServer } = require('mongodb-memory-server');
-      const mem = await MongoMemoryServer.create();
-      await mongoose.connect(mem.getUri('ecom_ai'));
-      console.log('Using in-memory database: data resets when the server stops. Install MongoDB or set MONGO_URI to keep data.');
-    } catch (e2) {
-      console.error('Could not start any database:', e2.message);
-      process.exit(1);
+  if (mongoose.connection.readyState === 1) return;
+  if (connectPromise) return connectPromise;
+
+  connectPromise = (async () => {
+    const uri =
+      process.env.MONGO_URI ||
+      process.env.MONGO_URL ||
+      (!process.env.VERCEL ? 'mongodb://127.0.0.1:27017/ecom_ai' : '');
+
+    if (!uri) {
+      connectPromise = null;
+      throw Object.assign(
+        new Error('Database not configured. Add MONGO_URI in Vercel Environment Variables.'),
+        { status: 503 }
+      );
     }
-  }
-  const n = await require('./seed').seedData();
-  if (n) console.log('Sample data ready. Admin login: admin@shop.com / admin123');
+
+    try {
+      await mongoose.connect(uri, {
+        dbName: process.env.MONGO_DB || 'ecom_ai',
+        serverSelectionTimeoutMS: 5000,
+      });
+      console.log('Connected to MongoDB');
+    } catch (e) {
+      if (process.env.VERCEL) {
+        connectPromise = null;
+        throw Object.assign(new Error('Database connection failed: ' + e.message), { status: 503 });
+      }
+      console.log(
+        'MongoDB not reachable. Starting a temporary in-memory database (first run downloads it, please wait)...'
+      );
+      try {
+        const { MongoMemoryServer } = require('mongodb-memory-server');
+        const mem = await MongoMemoryServer.create();
+        await mongoose.connect(mem.getUri('ecom_ai'));
+        console.log(
+          'Using in-memory database: data resets when the server stops. Install MongoDB or set MONGO_URI to keep data.'
+        );
+      } catch (e2) {
+        connectPromise = null;
+        console.error('Could not start any database:', e2.message);
+        process.exit(1);
+      }
+    }
+
+    if (!seededDone) {
+      const n = await require('./seed').seedData();
+      seededDone = true;
+      if (n) console.log('Sample data ready. Admin login: admin@shop.com / admin123');
+    }
+  })();
+
+  return connectPromise;
 }
 
 const PORT = process.env.PORT || 5000;

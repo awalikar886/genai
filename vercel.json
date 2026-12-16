@@ -1,0 +1,21 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "npm --prefix backend install --omit=dev --omit=optional --no-audit --no-fund && npm --prefix frontend install --no-audit --no-fund",
+  "buildCommand": "node scripts/build-vercel.js",
+  "outputDirectory": "dist",
+  "functions": {
+    "api/index.js": {
+      "maxDuration": 30,
+      "excludeFiles": "{frontend,docs,research,dist,backend/tests,backend/uploads}/**"
+    }
+  },
+  "redirects": [
+    { "source": "/", "destination": "/genai/", "permanent": false },
+    { "source": "/genai", "destination": "/genai/", "permanent": false }
+  ],
+  "rewrites": [
+    { "source": "/api/(.*)", "destination": "/api/index.js" },
+    { "source": "/genai/(.*)", "destination": "/genai/index.html" }
+  ]
+}

@@ -1,8 +1,11 @@
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const crypto = require('crypto');
 
-const UPLOADS_ROOT = path.resolve(__dirname, '..', 'uploads');
+const UPLOADS_ROOT = process.env.VERCEL
+  ? path.join(os.tmpdir(), 'the-hox-uploads')
+  : path.resolve(__dirname, '..', 'uploads');
 const MEDIA_ROOT = path.join(UPLOADS_ROOT, 'media');
 const TEMP_ROOT = path.join(UPLOADS_ROOT, 'tmp');
 
