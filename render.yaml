@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: the-hox-store
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: STORAGE_PROVIDER
+        value: local
+      - key: JWT_SECRET
+        generateValue: true

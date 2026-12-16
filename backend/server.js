@@ -61,12 +61,12 @@ async function connect() {
   if (connectPromise) return connectPromise;
 
   connectPromise = (async () => {
+    const explicitUri = process.env.MONGO_URI || process.env.MONGO_URL;
     const uri =
-      process.env.MONGO_URI ||
-      process.env.MONGO_URL ||
-      (!process.env.VERCEL ? 'mongodb://127.0.0.1:27017/ecom_ai' : '');
+      explicitUri ||
+      (!process.env.VERCEL && process.env.NODE_ENV !== 'production' ? 'mongodb://127.0.0.1:27017/ecom_ai' : '');
 
-    if (!uri) {
+    if (!uri && process.env.VERCEL) {
       connectPromise = null;
       throw Object.assign(
         new Error('Database not configured. Add MONGO_URI in Vercel Environment Variables.'),
@@ -74,26 +74,34 @@ async function connect() {
       );
     }
 
-    try {
-      await mongoose.connect(uri, {
-        dbName: process.env.MONGO_DB || 'ecom_ai',
-        serverSelectionTimeoutMS: 5000,
-      });
-      console.log('Connected to MongoDB');
-    } catch (e) {
-      if (process.env.VERCEL) {
-        connectPromise = null;
-        throw Object.assign(new Error('Database connection failed: ' + e.message), { status: 503 });
+    let connected = false;
+    if (uri) {
+      try {
+        await mongoose.connect(uri, {
+          dbName: process.env.MONGO_DB || 'ecom_ai',
+          serverSelectionTimeoutMS: 5000,
+        });
+        console.log('Connected to MongoDB');
+        connected = true;
+      } catch (e) {
+        if (process.env.VERCEL) {
+          connectPromise = null;
+          throw Object.assign(new Error('Database connection failed: ' + e.message), { status: 503 });
+        }
+        console.log('MongoDB not reachable:', e.message);
       }
+    }
+
+    if (!connected) {
       console.log(
-        'MongoDB not reachable. Starting a temporary in-memory database (first run downloads it, please wait)...'
+        'Starting temporary in-memory MongoDB database (first run downloads binary, please wait)...'
       );
       try {
         const { MongoMemoryServer } = require('mongodb-memory-server');
         const mem = await MongoMemoryServer.create();
         await mongoose.connect(mem.getUri('ecom_ai'));
         console.log(
-          'Using in-memory database: data resets when the server stops. Install MongoDB or set MONGO_URI to keep data.'
+          'Using in-memory database: data resets when the server stops. Set MONGO_URI to persist data.'
         );
       } catch (e2) {
         connectPromise = null;
