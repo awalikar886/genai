@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { api } from '../api.js';
 import { useStore } from '../store.jsx';
+import Showroom360 from '../components/Showroom360.jsx';
 import ProductCard from '../components/ProductCard.jsx';
 
 export default function Home() {
@@ -19,6 +20,7 @@ export default function Home() {
   const [sort, setSort] = useState(urlSort);
   const [max, setMax] = useState(urlMax);
 
+  const [showroomProducts, setShowroomProducts] = useState([]);
   const [products, setProducts] = useState([]);
   const [cats, setCats] = useState([]);
   const [rec, setRec] = useState({ products: [] });
@@ -33,6 +35,9 @@ export default function Home() {
   }, [searchParams]);
 
   useEffect(() => {
+    api('/products')
+      .then(setShowroomProducts)
+      .catch(() => {});
     api('/products/categories')
       .then(setCats)
       .catch(() => {});
@@ -83,7 +88,9 @@ export default function Home() {
   };
 
   return (
-    <div id="archive-catalog" className="section-container" style={{ paddingTop: 110 }}>
+    <>
+      <Showroom360 products={showroomProducts} mediaSummary={{}} loading={loading} />
+      <div id="archive-catalog" className="section-container">
         {err && (
           <div
             style={{
@@ -261,5 +268,6 @@ export default function Home() {
           )}
         </section>
       </div>
+    </>
   );
 }
