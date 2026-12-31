@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
-import { RotateCw, Plus, X } from 'lucide-react';
-import { api, inr } from '../api.js';
-import { useStore, ARCHIVE_COLORS } from '../store.jsx';
+import { RotateCw, Plus, X, Upload, ArrowLeft, ArrowRight, Star } from 'lucide-react';
+import { api, apiUpload, inr } from '../api.js';
+import { useStore } from '../store.jsx';
 import MediaStudio from '../components/MediaStudio.jsx';
 
 const STATUSES = ['Placed', 'Shipped', 'Out for Delivery', 'Delivered', 'Cancelled'];
+const DEFAULT_IMAGE = 'https://images.unsplash.com/photo-1551028719-00167b16eac5?auto=format&fit=crop&w=700&q=80';
 const blank = {
   name: '',
   sku: '',
@@ -13,9 +14,10 @@ const blank = {
   price: '',
   stock: '',
   image: '',
+  images: [],
   description: '',
   tags: '',
-  variants: ARCHIVE_COLORS.map(c => ({ variantId: c.name, name: c.name, colorHex: c.hex })),
+  variants: [],
 };
 
 export default function Admin() {
@@ -25,8 +27,11 @@ export default function Admin() {
   const [products, setProducts] = useState([]);
   const [orders, setOrders] = useState([]);
   const [form, setForm] = useState(blank);
+  const [newImageUrl, setNewImageUrl] = useState('');
+  const [uploadingImgs, setUploadingImgs] = useState(false);
   const [newColorName, setNewColorName] = useState('');
   const [newColorHex, setNewColorHex] = useState('#141414');
+  const [newColorImage, setNewColorImage] = useState('');
   const [editId, setEditId] = useState(null);
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
@@ -41,6 +46,72 @@ export default function Admin() {
 
   const set = k => e => setForm({ ...form, [k]: e.target.value });
 
+  const appendImages = urls => {
+    const clean = (urls || []).map(u => String(u || '').trim()).filter(Boolean);
+    if (!clean.length) return;
+    setForm(prev => {
+      const merged = [...new Set([...(prev.images || []), ...(prev.image ? [prev.image] : []), ...clean])];
+      return {
+        ...prev,
+        images: merged,
+        image: merged[0] || '',
+      };
+    });
+  };
+
+  const addImageUrl = () => {
+    const urls = newImageUrl.split(/[\n,]+/).map(u => u.trim()).filter(Boolean);
+    if (!urls.length) return;
+    appendImages(urls);
+    setNewImageUrl('');
+  };
+
+  const handleUploadFiles = async e => {
+    const files = Array.from(e.target.files || []);
+    e.target.value = '';
+    if (!files.length) return;
+    setErr('');
+    setUploadingImgs(true);
+    try {
+      const fd = new FormData();
+      files.forEach(f => fd.append('images', f));
+      const res = await apiUpload('/products/upload-images', fd, token);
+      appendImages(res.urls || []);
+      showToast(`Uploaded ${res.urls?.length || files.length} image(s)`, 'success');
+    } catch (ex) {
+      setErr(ex.message);
+    } finally {
+      setUploadingImgs(false);
+    }
+  };
+
+  const removeImage = idx => {
+    setForm(prev => {
+      const next = (prev.images || []).filter((_, i) => i !== idx);
+      return { ...prev, images: next, image: next[0] || '' };
+    });
+  };
+
+  const moveImage = (idx, dir) => {
+    setForm(prev => {
+      const list = [...(prev.images || [])];
+      const target = idx + dir;
+      if (target < 0 || target >= list.length) return prev;
+      [list[idx], list[target]] = [list[target], list[idx]];
+      return { ...prev, images: list, image: list[0] || '' };
+    });
+  };
+
+  const setCoverImage = idx => {
+    setForm(prev => {
+      const list = [...(prev.images || [])];
+      if (!list[idx]) return prev;
+      const [picked] = list.splice(idx, 1);
+      const next = [picked, ...list];
+      return { ...prev, images: next, image: next[0] || '' };
+    });
+  };
+
   const addColorVariant = () => {
     const clean = newColorName.trim();
     if (!clean) return;
@@ -51,10 +122,19 @@ export default function Admin() {
       }
       return {
         ...prev,
-        variants: [...list, { variantId: clean, name: clean, colorHex: newColorHex || '#141414' }],
+        variants: [
+          ...list,
+          {
+            variantId: clean,
+            name: clean,
+            colorHex: newColorHex || '#141414',
+            ...(newColorImage.trim() ? { image: newColorImage.trim() } : {}),
+          },
+        ],
       };
     });
     setNewColorName('');
+    setNewColorImage('');
   };
 
   const removeColorVariant = name => {
@@ -68,15 +148,21 @@ export default function Admin() {
     e.preventDefault();
     setErr('');
     setBusy(true);
+    const pendingUrls = newImageUrl
+      .split(/[\n,]+/)
+      .map(u => u.trim())
+      .filter(Boolean);
+    const allImages = [...new Set([...(form.images || []), ...(form.image ? [form.image.trim()] : []), ...pendingUrls].filter(Boolean))];
+    const finalImages = allImages.length ? allImages : [DEFAULT_IMAGE];
+
     const body = {
       ...form,
       price: +form.price,
       stock: +form.stock,
       tags: typeof form.tags === 'string' ? form.tags.split(',').map(t => t.trim()).filter(Boolean) : form.tags,
       variants: (form.variants || []).filter(v => (v.name || v.variantId)?.trim()),
-      image:
-        form.image ||
-        'https://images.unsplash.com/photo-1551028719-00167b16eac5?auto=format&fit=crop&w=700&q=80',
+      image: finalImages[0],
+      images: finalImages,
     };
 
     try {
@@ -87,6 +173,7 @@ export default function Admin() {
       });
       showToast(editId ? 'Product updated' : 'Product added to archive', 'success');
       setForm(blank);
+      setNewImageUrl('');
       setEditId(null);
       loadP();
     } catch (e) {
@@ -98,12 +185,16 @@ export default function Admin() {
 
   const edit = p => {
     setEditId(p._id);
+    const combinedImages = [...new Set([p.image, ...(p.images || [])].filter(Boolean))];
     setForm({
       ...blank,
       ...p,
+      image: combinedImages[0] || '',
+      images: combinedImages,
       tags: (p.tags || []).join(', '),
-      variants: p.variants?.length ? p.variants : blank.variants,
+      variants: p.variants?.length ? p.variants : [],
     });
+    setNewImageUrl('');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -227,8 +318,148 @@ export default function Admin() {
               </div>
 
               <div className="field-group full" style={{ gridColumn: '1 / -1' }}>
-                <label className="field-label">Image URL</label>
-                <input placeholder="https://..." value={form.image} onChange={set('image')} />
+                <label className="field-label">
+                  Product Images ({(form.images || []).length} added — first image is cover)
+                </label>
+
+                {(form.images || []).length > 0 && (
+                  <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginBottom: 10 }}>
+                    {form.images.map((url, idx) => (
+                      <div
+                        key={`${url}-${idx}`}
+                        style={{
+                          position: 'relative',
+                          width: 104,
+                          borderRadius: 10,
+                          overflow: 'hidden',
+                          border: idx === 0 ? '2px solid var(--cream)' : '1px solid var(--border-subtle)',
+                          background: 'var(--bg-subtle-surface)',
+                        }}
+                      >
+                        <img
+                          src={url}
+                          alt={`Product ${idx + 1}`}
+                          style={{ width: '100%', height: 106, objectFit: 'cover', display: 'block' }}
+                        />
+                        {idx === 0 && (
+                          <span
+                            style={{
+                              position: 'absolute',
+                              top: 6,
+                              left: 6,
+                              padding: '2px 6px',
+                              borderRadius: 4,
+                              background: 'rgba(8,8,8,0.82)',
+                              color: '#f3ede3',
+                              fontFamily: 'var(--font-mono)',
+                              fontSize: 9,
+                              letterSpacing: '0.06em',
+                            }}
+                          >
+                            COVER
+                          </span>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => removeImage(idx)}
+                          aria-label={`Remove image ${idx + 1}`}
+                          style={{
+                            position: 'absolute',
+                            top: 4,
+                            right: 4,
+                            width: 22,
+                            height: 22,
+                            borderRadius: '50%',
+                            background: 'rgba(8,8,8,0.78)',
+                            color: '#ffffff',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                          }}
+                        >
+                          <X size={12} />
+                        </button>
+                        <div
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            padding: '4px 6px',
+                            background: 'var(--bg-charcoal)',
+                          }}
+                        >
+                          <button
+                            type="button"
+                            disabled={idx === 0}
+                            onClick={() => moveImage(idx, -1)}
+                            title="Move left"
+                            style={{ color: idx === 0 ? 'var(--text-muted)' : 'var(--cream)', padding: 2 }}
+                          >
+                            <ArrowLeft size={12} />
+                          </button>
+                          {idx !== 0 ? (
+                            <button
+                              type="button"
+                              onClick={() => setCoverImage(idx)}
+                              title="Set as cover photo"
+                              style={{ color: 'var(--beige)', fontSize: 9, fontFamily: 'var(--font-mono)', display: 'inline-flex', alignItems: 'center', gap: 2 }}
+                            >
+                              <Star size={10} /> Cover
+                            </button>
+                          ) : (
+                            <span style={{ fontSize: 9, fontFamily: 'var(--font-mono)', color: 'var(--text-muted)' }}>#1</span>
+                          )}
+                          <button
+                            type="button"
+                            disabled={idx === form.images.length - 1}
+                            onClick={() => moveImage(idx, 1)}
+                            title="Move right"
+                            style={{ color: idx === form.images.length - 1 ? 'var(--text-muted)' : 'var(--cream)', padding: 2 }}
+                          >
+                            <ArrowRight size={12} />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+                  <input
+                    placeholder="Paste image URL (or multiple comma-separated URLs)"
+                    value={newImageUrl}
+                    onChange={e => setNewImageUrl(e.target.value)}
+                    onKeyDown={e => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        addImageUrl();
+                      }
+                    }}
+                    style={{ flex: '1 1 260px' }}
+                  />
+                  <button
+                    type="button"
+                    className="btn-luxury-outline"
+                    style={{ padding: '10px 14px' }}
+                    onClick={addImageUrl}
+                  >
+                    <Plus size={14} /> Add URL
+                  </button>
+                  <label
+                    className="btn-luxury-outline"
+                    style={{ padding: '10px 14px', cursor: uploadingImgs ? 'wait' : 'pointer' }}
+                  >
+                    <Upload size={14} /> {uploadingImgs ? 'Uploading...' : 'Upload Files'}
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp,image/avif"
+                      multiple
+                      disabled={uploadingImgs}
+                      onChange={handleUploadFiles}
+                      style={{ display: 'none' }}
+                    />
+                  </label>
+                </div>
               </div>
 
               <div className="field-group full" style={{ gridColumn: '1 / -1' }}>
@@ -273,7 +504,13 @@ export default function Admin() {
                     placeholder="Add color name (e.g. Camel, Midnight Navy)"
                     value={newColorName}
                     onChange={e => setNewColorName(e.target.value)}
-                    style={{ flex: 1, minWidth: 200 }}
+                    style={{ flex: '1 1 180px' }}
+                  />
+                  <input
+                    placeholder="Optional variant image URL (https://...)"
+                    value={newColorImage}
+                    onChange={e => setNewColorImage(e.target.value)}
+                    style={{ flex: '1 1 220px' }}
                   />
                   <button
                     type="button"
@@ -326,10 +563,14 @@ export default function Admin() {
                 {products.map(p => (
                   <tr key={p._id}>
                     <td style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                      <img src={p.image} alt="" style={{ width: 42, height: 50, borderRadius: 6, objectFit: 'cover' }} />
+                      <img src={p.image || p.images?.[0]} alt="" style={{ width: 42, height: 50, borderRadius: 6, objectFit: 'cover' }} />
                       <div>
                         <div style={{ fontWeight: 500 }}>{p.name}</div>
-                        {p.sku && <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>SKU: {p.sku}</div>}
+                        <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                          {p.sku ? `SKU: ${p.sku}` : ''}
+                          {p.sku && (p.images?.length || 0) > 1 ? ' · ' : ''}
+                          {(p.images?.length || 0) > 1 ? `${p.images.length} photos` : ''}
+                        </div>
                       </div>
                     </td>
                     <td>{p.category}</td>

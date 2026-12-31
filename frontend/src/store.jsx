@@ -98,9 +98,9 @@ export function StoreProvider({ children }) {
 
   const add = (p, qty = 1, options = {}) => {
     const size = options.size || 'M';
-    const fallbackColor = p.variants?.[0]?.name || p.variants?.[0]?.variantId || 'Obsidian';
-    const color = options.color || fallbackColor;
-    const key = makeKey(p._id, size, color);
+    const fallbackColor = p.variants?.[0]?.name || p.variants?.[0]?.variantId || '';
+    const color = options.color !== undefined ? options.color : fallbackColor;
+    const key = makeKey(p._id, size, color || 'Standard');
 
     setCart(c => {
       const existing = c.find(x => x.cartKey === key);
@@ -129,7 +129,7 @@ export function StoreProvider({ children }) {
       ];
     });
     archiveAudio.playTone(660, 0.12, 0.035);
-    showToast(`Added "${p.name}" (${size} · ${color}) to Bag`, 'success');
+    showToast(color ? `Added "${p.name}" (${size} · ${color}) to Bag` : `Added "${p.name}" (${size}) to Bag`, 'success');
   };
 
   const setQty = (keyOrId, qty) => {

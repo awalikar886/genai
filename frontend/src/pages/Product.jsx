@@ -11,12 +11,14 @@ import {
   RefreshCw,
   ShoppingBag,
   ArrowLeft,
+  ChevronLeft,
+  ChevronRight,
   RotateCw,
   Image as ImageIcon,
   Film,
 } from 'lucide-react';
 import { api, inr, getProductDiscount } from '../api.js';
-import { useStore, ARCHIVE_SIZES, ARCHIVE_COLORS } from '../store.jsx';
+import { useStore, ARCHIVE_SIZES } from '../store.jsx';
 import Product360Viewer from '../components/Product360Viewer.jsx';
 import ProductCard from '../components/ProductCard.jsx';
 
@@ -30,7 +32,7 @@ export default function Product() {
   const [err, setErr] = useState('');
   const [qty, setQty] = useState(1);
   const [selectedSize, setSelectedSize] = useState('M');
-  const [selectedColor, setSelectedColor] = useState(ARCHIVE_COLORS[0]);
+  const [selectedColor, setSelectedColor] = useState(null);
   const [activeMediaTab, setActiveMediaTab] = useState('auto'); // '360' | 'front' | 'back' | 'side' | 'gallery' | 'video'
   const [galleryIdx, setGalleryIdx] = useState(0);
   const [openAccordion, setOpenAccordion] = useState('details');
@@ -53,8 +55,12 @@ export default function Product() {
         setMediaSets(sets);
         const firstVariant = prodRes?.product?.variants?.[0];
         const firstColor = firstVariant
-          ? { name: firstVariant.name || firstVariant.variantId, hex: firstVariant.colorHex || '#141414' }
-          : ARCHIVE_COLORS[0];
+          ? {
+              name: firstVariant.name || firstVariant.variantId,
+              hex: firstVariant.colorHex || '#141414',
+              image: firstVariant.image || '',
+            }
+          : null;
         setSelectedColor(firstColor);
       })
       .catch(e => setErr(e.message));
@@ -79,6 +85,8 @@ export default function Product() {
   const resolvedTab = useMemo(() => {
     if (activeMediaTab !== 'auto') {
       if (activeMediaTab === '360' && !active360Media) return 'front';
+      if (activeMediaTab === 'side' && !(active360Media?.frames?.length >= 4)) return 'front';
+      if (activeMediaTab === 'back' && !(active360Media?.frames?.length >= 4)) return 'front';
       return activeMediaTab;
     }
     return active360Media ? '360' : 'front';
@@ -110,32 +118,59 @@ export default function Product() {
   const { mrp, discountPercent } = getProductDiscount(p);
   const couponPrice = Math.round(p.price * 0.9);
 
-  const colorOptions = p.variants?.length
-    ? p.variants.map(v => ({ name: v.name || v.variantId, hex: v.colorHex || '#141414' }))
-    : ARCHIVE_COLORS;
+  const colorOptions = Array.isArray(p.variants)
+    ? p.variants
+        .filter(v => v && (v.name || v.variantId))
+        .map(v => ({
+          name: v.name || v.variantId,
+          hex: v.colorHex || '#141414',
+          image: v.image || '',
+        }))
+    : [];
+  const hasOtherColors = colorOptions.length > 1;
+  const activeColor = selectedColor || colorOptions[0] || null;
 
-  // Derive Front / Side / Back views from published 360° frames when available, else use product image
+  // Derive Front / Side / Back views from published 360° frames or distinct variant photos
   const frames = active360Media?.frames || [];
-  const frontUrl = frames[0]?.url || p.image;
-  const sideUrl = frames[Math.floor(frames.length * 0.25)]?.url || p.image;
-  const backUrl = frames[Math.floor(frames.length * 0.5)]?.url || p.image;
+  const frontUrl = frames[0]?.url || activeColor?.image || p.image;
+  const sideUrl = frames.length >= 4 ? frames[Math.floor(frames.length * 0.25)]?.url || '' : '';
+  const backUrl = frames.length >= 4 ? frames[Math.floor(frames.length * 0.5)]?.url || '' : '';
+  const hasDistinctSide = Boolean(sideUrl && sideUrl !== frontUrl);
+  const hasDistinctBack = Boolean(backUrl && backUrl !== frontUrl);
 
-  const galleryImages = [...new Set([frontUrl, sideUrl, backUrl].filter(Boolean))];
+  const extraProductImages = Array.isArray(p.images) ? p.images.filter(Boolean) : [];
+  const variantImages = colorOptions.map(c => c.image).filter(Boolean);
+  const galleryImages = [
+    ...new Set([frontUrl, ...extraProductImages, sideUrl, backUrl, ...variantImages, p.image].filter(Boolean)),
+  ];
+  const hasGallery = galleryImages.length > 1;
+  const safeGalleryIdx = Math.min(galleryIdx, Math.max(0, galleryImages.length - 1));
 
   const angleViewMap = {
     front: frontUrl,
     side: sideUrl,
     back: backUrl,
-    gallery: galleryImages[galleryIdx] || frontUrl,
+    gallery: galleryImages[safeGalleryIdx] || frontUrl,
+  };
+
+  const stepGallery = delta => {
+    if (!galleryImages.length) return;
+    const baseIdx =
+      resolvedTab === 'gallery'
+        ? safeGalleryIdx
+        : Math.max(0, galleryImages.indexOf(angleViewMap[resolvedTab] || frontUrl));
+    const nextIdx = (baseIdx + delta + galleryImages.length) % galleryImages.length;
+    setGalleryIdx(nextIdx);
+    setActiveMediaTab('gallery');
   };
 
   const handleAddToBag = () => {
-    add(p, qty, { size: selectedSize, color: selectedColor.name });
+    add(p, qty, { size: selectedSize, color: activeColor?.name || '' });
     setBagOpen(true);
   };
 
   const handleBuyNow = () => {
-    add(p, qty, { size: selectedSize, color: selectedColor.name });
+    add(p, qty, { size: selectedSize, color: activeColor?.name || '' });
     nav('/checkout');
   };
 
@@ -196,36 +231,42 @@ export default function Product() {
               Front View
             </button>
 
-            <button
-              type="button"
-              role="tab"
-              aria-selected={resolvedTab === 'side'}
-              className={`archive-chip ${resolvedTab === 'side' ? 'active' : ''}`}
-              onClick={() => setActiveMediaTab('side')}
-            >
-              Side View
-            </button>
+            {hasDistinctSide && (
+              <button
+                type="button"
+                role="tab"
+                aria-selected={resolvedTab === 'side'}
+                className={`archive-chip ${resolvedTab === 'side' ? 'active' : ''}`}
+                onClick={() => setActiveMediaTab('side')}
+              >
+                Side View
+              </button>
+            )}
 
-            <button
-              type="button"
-              role="tab"
-              aria-selected={resolvedTab === 'back'}
-              className={`archive-chip ${resolvedTab === 'back' ? 'active' : ''}`}
-              onClick={() => setActiveMediaTab('back')}
-            >
-              Back View
-            </button>
+            {hasDistinctBack && (
+              <button
+                type="button"
+                role="tab"
+                aria-selected={resolvedTab === 'back'}
+                className={`archive-chip ${resolvedTab === 'back' ? 'active' : ''}`}
+                onClick={() => setActiveMediaTab('back')}
+              >
+                Back View
+              </button>
+            )}
 
-            <button
-              type="button"
-              role="tab"
-              aria-selected={resolvedTab === 'gallery'}
-              className={`archive-chip ${resolvedTab === 'gallery' ? 'active' : ''}`}
-              onClick={() => setActiveMediaTab('gallery')}
-              style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
-            >
-              <ImageIcon size={13} /> Gallery
-            </button>
+            {hasGallery && (
+              <button
+                type="button"
+                role="tab"
+                aria-selected={resolvedTab === 'gallery'}
+                className={`archive-chip ${resolvedTab === 'gallery' ? 'active' : ''}`}
+                onClick={() => setActiveMediaTab('gallery')}
+                style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
+              >
+                <ImageIcon size={13} /> Gallery ({galleryImages.length})
+              </button>
+            )}
 
             {activeVideoMedia && (
               <button
@@ -264,30 +305,68 @@ export default function Product() {
             <div className="pdp-viewer-stage">
               <div
                 className="pdp-canvas-box"
-                style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24, cursor: 'default' }}
+                style={{
+                  position: 'relative',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  padding: 24,
+                  cursor: 'default',
+                }}
               >
+                {hasGallery && (
+                  <button
+                    type="button"
+                    className="glass-pill-btn glass-icon-btn"
+                    onClick={() => stepGallery(-1)}
+                    aria-label="Previous image"
+                    style={{ position: 'absolute', left: 14, top: '50%', transform: 'translateY(-50%)', zIndex: 2 }}
+                  >
+                    <ChevronLeft size={16} />
+                  </button>
+                )}
+
                 <img
                   src={angleViewMap[resolvedTab] || p.image}
                   alt={`${p.name} ${resolvedTab}`}
                   style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain', borderRadius: 12 }}
                 />
+
+                {hasGallery && (
+                  <button
+                    type="button"
+                    className="glass-pill-btn glass-icon-btn"
+                    onClick={() => stepGallery(1)}
+                    aria-label="Next image"
+                    style={{ position: 'absolute', right: 14, top: '50%', transform: 'translateY(-50%)', zIndex: 2 }}
+                  >
+                    <ChevronRight size={16} />
+                  </button>
+                )}
               </div>
 
-              <div className="pdp-gallery-strip">
-                {galleryImages.map((src, idx) => (
-                  <button
-                    key={idx}
-                    type="button"
-                    className={`pdp-strip-thumb ${resolvedTab === 'gallery' && galleryIdx === idx ? 'active' : ''}`}
-                    onClick={() => {
-                      setGalleryIdx(idx);
-                      setActiveMediaTab('gallery');
-                    }}
-                  >
-                    <img src={src} alt="" />
-                  </button>
-                ))}
-              </div>
+              {hasGallery && (
+                <div className="pdp-gallery-strip">
+                  {galleryImages.map((src, idx) => {
+                    const currentDisplayed = angleViewMap[resolvedTab] || p.image;
+                    const isActiveThumb =
+                      resolvedTab === 'gallery' ? safeGalleryIdx === idx : currentDisplayed === src && idx === 0;
+                    return (
+                      <button
+                        key={src}
+                        type="button"
+                        className={`pdp-strip-thumb ${isActiveThumb ? 'active' : ''}`}
+                        onClick={() => {
+                          setGalleryIdx(idx);
+                          setActiveMediaTab('gallery');
+                        }}
+                      >
+                        <img src={src} alt={`${p.name} view ${idx + 1}`} />
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           )}
         </div>
@@ -361,37 +440,43 @@ export default function Product() {
             {p.description || 'Curated architectural product with verified stock and fast dispatch.'}
           </p>
 
-          {/* Available Product Colors / Finish */}
-          <div>
-            <div className="pdp-variant-label">
-              <span>Finish / Variant · Available Colors ({colorOptions.length})</span>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: 'var(--cream)' }}>
-                <span
-                  className="swatch-dot"
-                  style={{ width: 11, height: 11, background: selectedColor.hex, display: 'inline-block' }}
-                />
-                {selectedColor.name}
-              </span>
+          {/* Available Product Colors / Finish (only shown when multiple colors exist) */}
+          {hasOtherColors && (
+            <div>
+              <div className="pdp-variant-label">
+                <span>Finish / Variant · Available Colors ({colorOptions.length})</span>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: 'var(--cream)' }}>
+                  <span
+                    className="swatch-dot"
+                    style={{ width: 11, height: 11, background: activeColor?.hex || '#141414', display: 'inline-block' }}
+                  />
+                  {activeColor?.name}
+                </span>
+              </div>
+              <div className="color-swatch-row">
+                {colorOptions.map(color => {
+                  const isSelected = activeColor?.name === color.name;
+                  return (
+                    <button
+                      key={color.name}
+                      type="button"
+                      className={`color-swatch-btn ${isSelected ? 'selected' : ''}`}
+                      onClick={() => {
+                        setSelectedColor(color);
+                        setGalleryIdx(0);
+                        if (color.image && !active360Media) setActiveMediaTab('front');
+                      }}
+                      title={`Available color: ${color.name}`}
+                      aria-pressed={isSelected}
+                    >
+                      <span className="swatch-dot" style={{ background: color.hex }} />
+                      <span>{color.name}</span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
-            <div className="color-swatch-row">
-              {colorOptions.map(color => {
-                const isSelected = selectedColor.name === color.name;
-                return (
-                  <button
-                    key={color.name}
-                    type="button"
-                    className={`color-swatch-btn ${isSelected ? 'selected' : ''}`}
-                    onClick={() => setSelectedColor(color)}
-                    title={`Available color: ${color.name}`}
-                    aria-pressed={isSelected}
-                  >
-                    <span className="swatch-dot" style={{ background: color.hex }} />
-                    <span>{color.name}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
+          )}
 
           {/* Size Selector */}
           <div>
@@ -472,10 +557,12 @@ export default function Product() {
                       <div style={{ color: 'var(--beige)', fontSize: 11, fontFamily: 'var(--font-mono)' }}>BRAND</div>
                       <div>{p.brand || 'THE HOX'}</div>
                     </div>
-                    <div>
-                      <div style={{ color: 'var(--beige)', fontSize: 11, fontFamily: 'var(--font-mono)' }}>AVAILABLE COLORS</div>
-                      <div>{colorOptions.map(c => c.name).join(', ')}</div>
-                    </div>
+                    {hasOtherColors && (
+                      <div>
+                        <div style={{ color: 'var(--beige)', fontSize: 11, fontFamily: 'var(--font-mono)' }}>AVAILABLE COLORS</div>
+                        <div>{colorOptions.map(c => c.name).join(', ')}</div>
+                      </div>
+                    )}
                     <div>
                       <div style={{ color: 'var(--beige)', fontSize: 11, fontFamily: 'var(--font-mono)' }}>TAGS</div>
                       <div>{(p.tags || []).join(', ') || 'Curated, Verified'}</div>

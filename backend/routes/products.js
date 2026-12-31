@@ -1,7 +1,35 @@
+const crypto = require('crypto');
 const router = require('express').Router();
+const multer = require('multer');
+const sharp = require('sharp');
 const { Product, Order, ProductMedia } = require('../models');
 const { wrap, fail, auth, admin, optionalAuth } = require('../middleware');
+const { validateImageBuffer } = require('../services/imageProcessor');
+const { putObject } = require('../services/storage');
 const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+const uploadImages = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 15 * 1024 * 1024, files: 20 },
+});
+
+function normalizeProductImages(body = {}) {
+  if (body.images === undefined && body.image === undefined) return body;
+  const rawList = Array.isArray(body.images)
+    ? body.images
+    : typeof body.images === 'string'
+      ? body.images.split(/[\n,]+/)
+      : [];
+  const merged = [body.image, ...rawList]
+    .map(u => (typeof u === 'string' ? u.trim() : ''))
+    .filter(Boolean);
+  const unique = [...new Set(merged)];
+  return {
+    ...body,
+    images: unique,
+    image: unique[0] || '',
+  };
+}
 
 router.get(
   '/',
@@ -88,14 +116,49 @@ router.get(
   })
 );
 
-router.post('/', auth, admin, wrap(async (req, res) => res.status(201).json(await Product.create(req.body))));
+router.post(
+  '/upload-images',
+  auth,
+  admin,
+  uploadImages.array('images', 20),
+  wrap(async (req, res) => {
+    const files = req.files || [];
+    if (!files.length) throw fail(400, 'Please select at least one image file');
+
+    const batchId = `${Date.now()}_${crypto.randomBytes(4).toString('hex')}`;
+    const urls = [];
+    for (let i = 0; i < files.length; i++) {
+      const f = files[i];
+      await validateImageBuffer(f.buffer, f.originalname || `image-${i + 1}`);
+      const webpBuffer = await sharp(f.buffer)
+        .rotate()
+        .resize({ width: 1600, height: 1600, fit: 'inside', withoutEnlargement: true })
+        .webp({ quality: 88 })
+        .toBuffer();
+      const url = await putObject(`products/${batchId}_${i}.webp`, webpBuffer, 'image/webp');
+      urls.push(url);
+    }
+
+    res.status(201).json({ urls });
+  })
+);
+
+router.post(
+  '/',
+  auth,
+  admin,
+  wrap(async (req, res) => res.status(201).json(await Product.create(normalizeProductImages(req.body))))
+);
 
 router.put(
   '/:id',
   auth,
   admin,
   wrap(async (req, res) => {
-    const p = await Product.findByIdAndUpdate(req.params.id, req.body, { new: true, runValidators: true });
+    const p = await Product.findByIdAndUpdate(req.params.id, normalizeProductImages(req.body), {
+      new: true,
+      runValidators: true,
+    });
     if (!p) throw fail(404, 'Product not found');
     res.json(p);
   })

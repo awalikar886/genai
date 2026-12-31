@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { X, Minus, Plus, Trash2, ArrowRight, ShoppingBag, Tag } from 'lucide-react';
-import { useStore, ARCHIVE_SIZES, ARCHIVE_COLORS } from '../store.jsx';
+import { useStore, ARCHIVE_SIZES } from '../store.jsx';
 import { inr, getProductDiscount } from '../api.js';
 
 export default function BagDrawer() {
@@ -171,27 +171,29 @@ export default function BagDrawer() {
                             </option>
                           ))}
                         </select>
-                        <select
-                          aria-label="Color"
-                          value={item.color || (item.variants?.[0]?.name || 'Obsidian')}
-                          onChange={e => updateCartVariant(item.cartKey, { color: e.target.value })}
-                          style={{
-                            width: 'auto',
-                            padding: '3px 8px',
-                            fontSize: 11,
-                            fontFamily: 'var(--font-mono)',
-                            borderRadius: 6,
-                          }}
-                        >
-                          {(item.variants?.length ? item.variants : ARCHIVE_COLORS).map(c => {
-                            const colorName = c.name || c.variantId;
-                            return (
-                              <option key={colorName} value={colorName}>
-                                {colorName}
-                              </option>
-                            );
-                          })}
-                        </select>
+                        {(item.variants?.length || 0) > 1 && (
+                          <select
+                            aria-label="Color"
+                            value={item.color || item.variants[0].name || item.variants[0].variantId}
+                            onChange={e => updateCartVariant(item.cartKey, { color: e.target.value })}
+                            style={{
+                              width: 'auto',
+                              padding: '3px 8px',
+                              fontSize: 11,
+                              fontFamily: 'var(--font-mono)',
+                              borderRadius: 6,
+                            }}
+                          >
+                            {item.variants.map(c => {
+                              const colorName = c.name || c.variantId;
+                              return (
+                                <option key={colorName} value={colorName}>
+                                  {colorName}
+                                </option>
+                              );
+                            })}
+                          </select>
+                        )}
                       </div>
 
                       <div

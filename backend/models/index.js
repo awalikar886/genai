@@ -33,6 +33,7 @@ const Product = model(
       price: { type: Number, required: true, min: 0 },
       category: { type: String, required: true },
       image: String,
+      images: [String],
       stock: { type: Number, default: 0 },
       rating: { type: Number, default: 4 },
       tags: [String],
@@ -41,6 +42,7 @@ const Product = model(
           variantId: String,
           name: String,
           colorHex: String,
+          image: String,
         },
       ],
     },
@@ -210,6 +212,36 @@ const MediaJobSchema = new Schema(
 
 const MediaJob = model('MediaJob', MediaJobSchema);
 
+const CHAT_CHANNELS = ['user', 'admin'];
+
+const ChatMessageSchema = new Schema(
+  {
+    role: { type: String, enum: ['user', 'assistant'], required: true },
+    content: { type: String, required: true },
+    products: [Schema.Types.Mixed],
+    orders: [Schema.Types.Mixed],
+    comparison: Schema.Types.Mixed,
+    pendingAction: Schema.Types.Mixed,
+    actionHandled: String,
+  },
+  { _id: false, timestamps: { createdAt: true, updatedAt: false } }
+);
+
+const ChatSessionSchema = new Schema(
+  {
+    user: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
+    channel: { type: String, enum: CHAT_CHANNELS, required: true },
+    messages: { type: [ChatMessageSchema], default: [] },
+    memory: { type: Schema.Types.Mixed, default: {} },
+    discovery: { type: Schema.Types.Mixed, default: {} },
+  },
+  { timestamps: true }
+);
+
+ChatSessionSchema.index({ user: 1, channel: 1 }, { unique: true });
+
+const ChatSession = model('ChatSession', ChatSessionSchema);
+
 module.exports = {
   User,
   Product,
@@ -217,6 +249,8 @@ module.exports = {
   STATUSES,
   ProductMedia,
   MediaJob,
+  ChatSession,
+  CHAT_CHANNELS,
   MEDIA_STATUSES,
   PUBLICATION_STATUSES,
   MEDIA_TYPES,

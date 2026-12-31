@@ -294,10 +294,10 @@ const products = [
     2990,
     4.5,
     35,
-    'Lightweight merino-cashmere blend scarf and layering wrap designed in warm neutral tones.',
-    ['scarf', 'cashmere', 'accessories', 'neutral'],
+    'Complete monochrome capsule edit pairing heather-grey cotton lounge trousers, an obsidian heavyweight tee, white court sneakers, and a minimalist steel watch.',
+    ['capsule', 'outfit', 'minimal', 'streetwear'],
     'https://images.unsplash.com/photo-1544441893-675973e31985?auto=format&fit=crop&w=700&q=80',
-    V(['Sandstone', '#D6C5AE'], ['Camel', '#C19A6B'], ['Heather Grey', '#8D8E90'])
+    []
   ),
   P(
     'HOX Heritage Garment Tote',
@@ -315,21 +315,42 @@ const products = [
 
 async function seedData(reset = false) {
   if (reset) await Product.deleteMany({});
+  const seeded = products.map(p => ({ ...p, variants: [] }));
   if (reset || (await Product.countDocuments()) === 0) {
-    await Product.insertMany(products);
+    await Product.insertMany(seeded);
   } else {
-    // Upgrade legacy seed products that still have identical placeholder theme colors
-    const existing = await Product.find({ sku: /^HOX-/ }).select('sku variants');
+    // Fix HOX-ACC-023 mismatched scarf description/tags and clear unbacked placeholder variants on single-photo seeded items
+    const existing = await Product.find({ sku: /^HOX-/ }).select('sku description variants');
     for (const doc of existing) {
-      const names = (doc.variants || []).map(v => v.name);
-      const isLegacy =
-        names.length === LEGACY_VARIANT_NAMES.length &&
-        LEGACY_VARIANT_NAMES.every((n, i) => names[i] === n);
-      if (isLegacy || names.length === 0) {
-        const match = products.find(p => p.sku === doc.sku);
-        if (match) {
-          await Product.updateOne({ _id: doc._id }, { $set: { variants: match.variants } });
-        }
+      const match = products.find(p => p.sku === doc.sku);
+      if (!match) continue;
+      const updates = {};
+
+      if (doc.sku === 'HOX-ACC-023' && /merino-cashmere blend scarf/i.test(doc.description || '')) {
+        updates.description = match.description;
+        updates.tags = match.tags;
+      }
+
+      const vars = doc.variants || [];
+      const hasVariantImages = vars.some(v => Boolean(v.image));
+      const names = vars.map(v => v.name);
+      const isOldAcc023 =
+        doc.sku === 'HOX-ACC-023' &&
+        names.length === 3 &&
+        names[0] === 'Sandstone' &&
+        names[1] === 'Camel' &&
+        names[2] === 'Heather Grey';
+      const isLegacyOrOldSeed =
+        isOldAcc023 ||
+        (names.length === LEGACY_VARIANT_NAMES.length && LEGACY_VARIANT_NAMES.every((n, i) => names[i] === n)) ||
+        (names.length === match.variants.length && match.variants.every((mv, i) => names[i] === mv.name));
+
+      if (!hasVariantImages && isLegacyOrOldSeed && vars.length > 0) {
+        updates.variants = [];
+      }
+
+      if (Object.keys(updates).length) {
+        await Product.updateOne({ _id: doc._id }, { $set: updates });
       }
     }
   }

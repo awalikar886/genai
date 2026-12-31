@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Minus, Plus, Trash2, ShoppingBag, ArrowRight, Tag } from 'lucide-react';
 import { inr, getProductDiscount } from '../api.js';
-import { useStore, ARCHIVE_SIZES, ARCHIVE_COLORS } from '../store.jsx';
+import { useStore, ARCHIVE_SIZES } from '../store.jsx';
 
 export default function Cart() {
   const { cart, setQty, updateCartVariant } = useStore();
@@ -128,21 +128,23 @@ export default function Cart() {
                       ))}
                     </select>
 
-                    <select
-                      aria-label="Select color"
-                      value={item.color || (item.variants?.[0]?.name || 'Obsidian')}
-                      onChange={e => updateCartVariant(item.cartKey, { color: e.target.value })}
-                      style={{ width: 'auto', padding: '6px 12px', fontSize: 12 }}
-                    >
-                      {(item.variants?.length ? item.variants : ARCHIVE_COLORS).map(c => {
-                        const colorName = c.name || c.variantId;
-                        return (
-                          <option key={colorName} value={colorName}>
-                            Color: {colorName}
-                          </option>
-                        );
-                      })}
-                    </select>
+                    {(item.variants?.length || 0) > 1 && (
+                      <select
+                        aria-label="Select color"
+                        value={item.color || item.variants[0].name || item.variants[0].variantId}
+                        onChange={e => updateCartVariant(item.cartKey, { color: e.target.value })}
+                        style={{ width: 'auto', padding: '6px 12px', fontSize: 12 }}
+                      >
+                        {item.variants.map(c => {
+                          const colorName = c.name || c.variantId;
+                          return (
+                            <option key={colorName} value={colorName}>
+                              Color: {colorName}
+                            </option>
+                          );
+                        })}
+                      </select>
+                    )}
                   </div>
 
                   {/* Price & Quantity */}
