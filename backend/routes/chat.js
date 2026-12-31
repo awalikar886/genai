@@ -65,26 +65,6 @@ async function appendSessionMessages(userId, channel, newMessages, { memory, dis
   );
 }
 
-async function llm(system, messages) {
-  const r = await fetch('https://api.anthropic.com/v1/messages', {
-    method: 'POST',
-    headers: {
-      'content-type': 'application/json',
-      'x-api-key': process.env.ANTHROPIC_API_KEY,
-      'anthropic-version': '2023-06-01',
-    },
-    body: JSON.stringify({
-      model: process.env.LLM_MODEL || 'claude-sonnet-4-5',
-      max_tokens: 700,
-      system,
-      messages,
-    }),
-  });
-  const d = await r.json();
-  if (!r.ok) throw new Error(d.error?.message || 'LLM error');
-  return d.content.map(c => c.text || '').join('').trim();
-}
-
 router.get(
   '/session',
   optionalAuth,
@@ -181,18 +161,8 @@ router.post(
       const snapshot = await buildAdminSnapshot({ Product, Order, User });
       const adminBuiltIn = handleAdminConversation({ text, snapshot, adminUser: req.user });
 
-      let reply = adminBuiltIn.reply;
-      let mode = 'built-in';
-
-      if (process.env.ANTHROPIC_API_KEY && !adminBuiltIn.pendingAction) {
-        try {
-          const system = buildAdminSystemPrompt({ adminUser: req.user, snapshot });
-          reply = await llm(system, [...history, { role: 'user', content: text }]);
-          mode = 'llm';
-        } catch (e) {
-          console.error('Admin LLM failed, using built-in engine:', e.message);
-        }
-      }
+      const reply = adminBuiltIn.reply;
+      const mode = 'built-in';
 
       const assistantMsg = {
         role: 'assistant',
@@ -304,67 +274,8 @@ router.post(
       user: userDoc || req.user,
     });
 
-    let reply = builtIn.reply;
-    let mode = 'built-in';
-
-    const skipLlm =
-      builtIn.forgot ||
-      Boolean(builtIn.pendingAction) ||
-      /don't share full card numbers|never share your password/i.test(builtIn.reply);
-
-    if (process.env.ANTHROPIC_API_KEY && !skipLlm) {
-      try {
-        const catalogPool = isCasual
-          ? []
-          : builtIn.products?.length
-            ? builtIn.products
-            : searchResult.inStock.length
-              ? searchResult.inStock
-              : searchResult.nearestFallback.length
-                ? searchResult.nearestFallback
-                : [];
-        const catalog = isCasual
-          ? '(casual conversation mode — do NOT mention products or promos)'
-          : catalogPool
-              .map(
-                p =>
-                  `- ${p.name} | ${p.category} | ${fmt(p.price)} | rating ${p.rating} | stock ${p.stock} | colors: ${formatColorList(p)} | ${p.description}`
-              )
-              .join('\n') || '(no matching products in this turn)';
-
-        const outOfStockText = searchResult.outOfStockMatches.length
-          ? searchResult.outOfStockMatches.map(p => `- ${p.name} (${p.category}, ${fmt(p.price)}) — OUT OF STOCK`).join('\n')
-          : 'none';
-
-        const ordersText = !needsOrders
-          ? 'n/a'
-          : !req.user
-            ? 'The customer is NOT logged in; ask them politely to sign in to view or cancel orders.'
-            : orders.length
-              ? orders
-                  .map(
-                    o =>
-                      `- #${String(o._id).slice(-6).toUpperCase()} | ${o.status} | ${fmt(o.total)} | ${o.items.map(i => `${i.name} x${i.qty}`).join(', ')} | placed ${o.createdAt.toDateString()}`
-                  )
-                  .join('\n')
-              : 'The customer has no orders.';
-
-        const system = buildSystemPrompt({
-          intent,
-          user: userDoc || req.user,
-          memory,
-          discovery,
-          catalog,
-          outOfStockText,
-          ordersText,
-          cartText: formatCartText(cartSummary),
-        });
-        reply = await llm(system, [...history, { role: 'user', content: text }]);
-        mode = 'llm';
-      } catch (e) {
-        console.error('LLM failed, using built-in engine:', e.message);
-      }
-    }
+    const reply = builtIn.reply;
+    const mode = 'built-in';
 
     const returnedProducts = isCasual ? [] : (builtIn.products || []).slice(0, 4).map(brief);
     const nextDiscovery = isForgetting

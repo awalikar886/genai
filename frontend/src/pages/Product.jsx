@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo } from 'react';
+import { useEffect, useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import {
   Heart,
@@ -13,13 +13,10 @@ import {
   ArrowLeft,
   ChevronLeft,
   ChevronRight,
-  RotateCw,
   Image as ImageIcon,
-  Film,
 } from 'lucide-react';
 import { api, inr, getProductDiscount } from '../api.js';
 import { useStore, ARCHIVE_SIZES } from '../store.jsx';
-import Product360Viewer from '../components/Product360Viewer.jsx';
 import ProductCard from '../components/ProductCard.jsx';
 
 export default function Product() {
@@ -28,31 +25,24 @@ export default function Product() {
   const { add, toggleWishlist, isInWishlist, setBagOpen } = useStore();
 
   const [d, setD] = useState(null);
-  const [mediaSets, setMediaSets] = useState([]);
   const [err, setErr] = useState('');
   const [qty, setQty] = useState(1);
   const [selectedSize, setSelectedSize] = useState('M');
   const [selectedColor, setSelectedColor] = useState(null);
-  const [activeMediaTab, setActiveMediaTab] = useState('auto'); // '360' | 'front' | 'back' | 'side' | 'gallery' | 'video'
+  const [activeMediaTab, setActiveMediaTab] = useState('front'); // 'front' | 'gallery'
   const [galleryIdx, setGalleryIdx] = useState(0);
   const [openAccordion, setOpenAccordion] = useState('details');
 
   useEffect(() => {
     setD(null);
-    setMediaSets([]);
     setQty(1);
-    setActiveMediaTab('auto');
+    setActiveMediaTab('front');
     setGalleryIdx(0);
     window.scrollTo({ top: 0, behavior: 'smooth' });
 
-    Promise.all([
-      api('/products/' + id),
-      api('/products/' + id + '/media').catch(() => ({ media: [] })),
-    ])
-      .then(([prodRes, mediaRes]) => {
+    api('/products/' + id)
+      .then(prodRes => {
         setD(prodRes);
-        const sets = mediaRes?.media || [];
-        setMediaSets(sets);
         const firstVariant = prodRes?.product?.variants?.[0];
         const firstColor = firstVariant
           ? {
@@ -66,31 +56,7 @@ export default function Product() {
       .catch(e => setErr(e.message));
   }, [id]);
 
-  // Select variant-specific 360° media if available, otherwise fall back to default 360° media
-  const active360Media = useMemo(() => {
-    const validSets = mediaSets.filter(m => m.mediaType === '360_spin' && m.frames?.length > 0);
-    if (!validSets.length) return null;
-    const match = validSets.find(
-      m => m.variantId?.toLowerCase() === selectedColor?.name?.toLowerCase()
-    );
-    return match || validSets.find(m => m.variantId === 'default') || validSets[0];
-  }, [mediaSets, selectedColor]);
-
-  const activeVideoMedia = useMemo(
-    () => mediaSets.find(m => Boolean(m.videoUrl)),
-    [mediaSets]
-  );
-
-  // Resolve active tab automatically based on whether 360° photography exists
-  const resolvedTab = useMemo(() => {
-    if (activeMediaTab !== 'auto') {
-      if (activeMediaTab === '360' && !active360Media) return 'front';
-      if (activeMediaTab === 'side' && !(active360Media?.frames?.length >= 4)) return 'front';
-      if (activeMediaTab === 'back' && !(active360Media?.frames?.length >= 4)) return 'front';
-      return activeMediaTab;
-    }
-    return active360Media ? '360' : 'front';
-  }, [activeMediaTab, active360Media]);
+  const resolvedTab = activeMediaTab === 'gallery' ? 'gallery' : 'front';
 
   if (err) {
     return (
@@ -130,26 +96,17 @@ export default function Product() {
   const hasOtherColors = colorOptions.length > 1;
   const activeColor = selectedColor || colorOptions[0] || null;
 
-  // Derive Front / Side / Back views from published 360° frames or distinct variant photos
-  const frames = active360Media?.frames || [];
-  const frontUrl = frames[0]?.url || activeColor?.image || p.image;
-  const sideUrl = frames.length >= 4 ? frames[Math.floor(frames.length * 0.25)]?.url || '' : '';
-  const backUrl = frames.length >= 4 ? frames[Math.floor(frames.length * 0.5)]?.url || '' : '';
-  const hasDistinctSide = Boolean(sideUrl && sideUrl !== frontUrl);
-  const hasDistinctBack = Boolean(backUrl && backUrl !== frontUrl);
-
+  const frontUrl = activeColor?.image || p.image;
   const extraProductImages = Array.isArray(p.images) ? p.images.filter(Boolean) : [];
   const variantImages = colorOptions.map(c => c.image).filter(Boolean);
   const galleryImages = [
-    ...new Set([frontUrl, ...extraProductImages, sideUrl, backUrl, ...variantImages, p.image].filter(Boolean)),
+    ...new Set([frontUrl, ...extraProductImages, ...variantImages, p.image].filter(Boolean)),
   ];
   const hasGallery = galleryImages.length > 1;
   const safeGalleryIdx = Math.min(galleryIdx, Math.max(0, galleryImages.length - 1));
 
   const angleViewMap = {
     front: frontUrl,
-    side: sideUrl,
-    back: backUrl,
     gallery: galleryImages[safeGalleryIdx] || frontUrl,
   };
 
@@ -208,19 +165,6 @@ export default function Product() {
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           {/* Media Navigation Tabs */}
           <div className="archive-chip-row" role="tablist" aria-label="Product Media Views">
-            {active360Media && (
-              <button
-                type="button"
-                role="tab"
-                aria-selected={resolvedTab === '360'}
-                className={`archive-chip ${resolvedTab === '360' ? 'active' : ''}`}
-                onClick={() => setActiveMediaTab('360')}
-                style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
-              >
-                <RotateCw size={13} /> Interactive View ({active360Media.frameCount}f)
-              </button>
-            )}
-
             <button
               type="button"
               role="tab"
@@ -230,30 +174,6 @@ export default function Product() {
             >
               Front View
             </button>
-
-            {hasDistinctSide && (
-              <button
-                type="button"
-                role="tab"
-                aria-selected={resolvedTab === 'side'}
-                className={`archive-chip ${resolvedTab === 'side' ? 'active' : ''}`}
-                onClick={() => setActiveMediaTab('side')}
-              >
-                Side View
-              </button>
-            )}
-
-            {hasDistinctBack && (
-              <button
-                type="button"
-                role="tab"
-                aria-selected={resolvedTab === 'back'}
-                className={`archive-chip ${resolvedTab === 'back' ? 'active' : ''}`}
-                onClick={() => setActiveMediaTab('back')}
-              >
-                Back View
-              </button>
-            )}
 
             {hasGallery && (
               <button
@@ -267,42 +187,10 @@ export default function Product() {
                 <ImageIcon size={13} /> Gallery ({galleryImages.length})
               </button>
             )}
-
-            {activeVideoMedia && (
-              <button
-                type="button"
-                role="tab"
-                aria-selected={resolvedTab === 'video'}
-                className={`archive-chip ${resolvedTab === 'video' ? 'active' : ''}`}
-                onClick={() => setActiveMediaTab('video')}
-                style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
-              >
-                <Film size={13} /> Video
-              </button>
-            )}
           </div>
 
           {/* Active Viewer Content */}
-          {resolvedTab === '360' && active360Media ? (
-            <Product360Viewer
-              frames={active360Media.frames}
-              direction={active360Media.config?.rotationDirection || 'cw'}
-              startFrame={active360Media.config?.startFrame || 0}
-              background={active360Media.config?.background || 'transparent'}
-              productName={p.name}
-              fallbackImage={p.image}
-            />
-          ) : resolvedTab === 'video' && activeVideoMedia ? (
-            <div className="pdp-viewer-stage">
-              <video
-                src={activeVideoMedia.videoUrl}
-                controls
-                playsInline
-                style={{ width: '100%', maxHeight: 560, background: 'var(--bg-void)' }}
-              />
-            </div>
-          ) : (
-            <div className="pdp-viewer-stage">
+          <div className="pdp-viewer-stage">
               <div
                 className="pdp-canvas-box"
                 style={{
@@ -368,7 +256,6 @@ export default function Product() {
                 </div>
               )}
             </div>
-          )}
         </div>
 
         {/* RIGHT COLUMN: Product Information Panel */}
@@ -401,12 +288,6 @@ export default function Product() {
             <span style={{ color: p.stock > 0 ? 'var(--success-text)' : 'var(--danger-text)' }}>
               {p.stock > 0 ? `IN STOCK (${p.stock} AVAILABLE)` : 'SOLD OUT'}
             </span>
-            {active360Media && (
-              <>
-                <span style={{ color: 'var(--border-strong)' }}>|</span>
-                <span style={{ color: 'var(--cream)' }}>STUDIO VERIFIED</span>
-              </>
-            )}
           </div>
 
           {/* Price & Discount */}
@@ -464,7 +345,7 @@ export default function Product() {
                       onClick={() => {
                         setSelectedColor(color);
                         setGalleryIdx(0);
-                        if (color.image && !active360Media) setActiveMediaTab('front');
+                        if (color.image) setActiveMediaTab('front');
                       }}
                       title={`Available color: ${color.name}`}
                       aria-pressed={isSelected}
@@ -566,10 +447,6 @@ export default function Product() {
                     <div>
                       <div style={{ color: 'var(--beige)', fontSize: 11, fontFamily: 'var(--font-mono)' }}>TAGS</div>
                       <div>{(p.tags || []).join(', ') || 'Curated, Verified'}</div>
-                    </div>
-                    <div>
-                      <div style={{ color: 'var(--beige)', fontSize: 11, fontFamily: 'var(--font-mono)' }}>STUDIO MEDIA</div>
-                      <div>{active360Media ? `${active360Media.frameCount} interactive frames` : 'Standard Gallery'}</div>
                     </div>
                   </div>
                 </div>

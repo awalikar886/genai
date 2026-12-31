@@ -6,7 +6,6 @@
     "start": "node server.js",
     "dev": "node --watch server.js",
     "seed": "node seed.js",
-    "migrate": "node scripts/migrateMediaIndexes.js",
     "import:fashion": "node scripts/importFashionData.js",
     "test": "node --test --test-force-exit tests/*.test.js"
   },

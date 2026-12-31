@@ -2,7 +2,7 @@ const crypto = require('crypto');
 const router = require('express').Router();
 const multer = require('multer');
 const getSharp = () => require('sharp');
-const { Product, Order, ProductMedia } = require('../models');
+const { Product, Order } = require('../models');
 const { wrap, fail, auth, admin, optionalAuth } = require('../middleware');
 const { validateImageBuffer } = require('../services/imageProcessor');
 const { putObject } = require('../services/storage');
@@ -50,29 +50,6 @@ router.get(
 router.get('/categories', wrap(async (req, res) => res.json(await Product.distinct('category'))));
 
 router.get(
-  '/media-summary',
-  wrap(async (req, res) => {
-    const sets = await ProductMedia.find({ status: 'ready', mediaType: '360_spin' })
-      .select('productId variantId frameCount frames config thumbnail')
-      .sort({ createdAt: -1 })
-      .lean();
-    const map = {};
-    for (const s of sets) {
-      const pid = String(s.productId);
-      if (!map[pid] || s.variantId === 'default') {
-        map[pid] = {
-          frameCount: s.frameCount || s.frames?.length || 0,
-          thumbnail: s.thumbnail,
-          frames: (s.frames || []).map(f => ({ url: f.url, thumbUrl: f.thumbUrl })),
-          direction: s.config?.rotationDirection || 'cw',
-        };
-      }
-    }
-    res.json(map);
-  })
-);
-
-router.get(
   '/recommended',
   optionalAuth,
   wrap(async (req, res) => {
@@ -83,26 +60,6 @@ router.get(
     }
     const f = { stock: { $gt: 0 }, ...(cats.length && { category: { $in: cats } }) };
     res.json({ personalized: cats.length > 0, products: await Product.find(f).sort({ rating: -1 }).limit(4) });
-  })
-);
-
-// Public & Admin product media endpoint
-router.get(
-  '/:productId/media',
-  optionalAuth,
-  wrap(async (req, res) => {
-    const { productId } = req.params;
-    const p = await Product.findById(productId).catch(() => null);
-    if (!p) throw fail(404, 'Product not found');
-
-    const includeAll = req.query.all === 'true' && req.user?.role === 'admin';
-    const filter = {
-      productId,
-      ...(includeAll ? {} : { status: 'ready' }),
-    };
-
-    const mediaSets = await ProductMedia.find(filter).sort({ createdAt: -1 });
-    res.json({ productId, media: mediaSets });
   })
 );
 

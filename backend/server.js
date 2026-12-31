@@ -25,13 +25,13 @@ app.use(
 app.get('/api/health', (_, res) =>
   res.json({
     ok: true,
-    ai: !!process.env.ANTHROPIC_API_KEY,
+    ai: true,
+    mode: 'built-in',
     db: mongoose.connection.readyState === 1,
   })
 );
 app.use('/api/auth', require('./routes/auth'));
 app.use('/api/products', require('./routes/products'));
-app.use('/api/product-media', require('./routes/productMedia'));
 app.use('/api/orders', require('./routes/orders'));
 app.use('/api/chat', require('./routes/chat'));
 
@@ -125,11 +125,7 @@ if (require.main === module) {
   connect().then(() =>
     app.listen(PORT, '0.0.0.0', () => {
       console.log(`API running on http://localhost:${PORT}`);
-      console.log(
-        process.env.ANTHROPIC_API_KEY
-          ? 'Chatbot mode: GenAI (LLM)'
-          : 'Chatbot mode: built-in fallback (add ANTHROPIC_API_KEY to backend/.env for GenAI)'
-      );
+      console.log('Chatbot mode: built-in rule-based assistant');
     })
   );
 }

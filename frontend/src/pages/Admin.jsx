@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react';
-import { RotateCw, Plus, X, Upload, ArrowLeft, ArrowRight, Star } from 'lucide-react';
+import { Plus, X, Upload, ArrowLeft, ArrowRight, Star } from 'lucide-react';
 import { api, apiUpload, inr } from '../api.js';
 import { useStore } from '../store.jsx';
-import MediaStudio from '../components/MediaStudio.jsx';
 
 const STATUSES = ['Placed', 'Shipped', 'Out for Delivery', 'Delivered', 'Cancelled'];
 const DEFAULT_IMAGE = 'https://images.unsplash.com/photo-1551028719-00167b16eac5?auto=format&fit=crop&w=700&q=80';
@@ -22,8 +21,7 @@ const blank = {
 
 export default function Admin() {
   const { token, showToast } = useStore();
-  const [tab, setTab] = useState('products'); // 'products' | 'orders' | 'media-studio'
-  const [studioProductId, setStudioProductId] = useState('');
+  const [tab, setTab] = useState('products'); // 'products' | 'orders'
   const [products, setProducts] = useState([]);
   const [orders, setOrders] = useState([]);
   const [form, setForm] = useState(blank);
@@ -218,12 +216,6 @@ export default function Admin() {
       .catch(e => setErr(e.message));
   };
 
-  const openMediaForProduct = productId => {
-    setStudioProductId(productId);
-    setTab('media-studio');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
   return (
     <div className="page-shell">
       <div className="editorial-header">
@@ -247,14 +239,6 @@ export default function Admin() {
           >
             Orders ({orders.length})
           </button>
-          <button
-            type="button"
-            className={`archive-chip ${tab === 'media-studio' ? 'active' : ''}`}
-            onClick={() => setTab('media-studio')}
-            style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
-          >
-            <RotateCw size={13} /> Product Media Studio
-          </button>
         </div>
       </div>
 
@@ -273,9 +257,7 @@ export default function Admin() {
         </div>
       )}
 
-      {tab === 'media-studio' ? (
-        <MediaStudio products={products} initialProductId={studioProductId} />
-      ) : tab === 'products' ? (
+      {tab === 'products' ? (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 28 }}>
           <div className="glass-card">
             <span className="editorial-eyebrow">{editId ? 'Modify Piece' : 'New Archive Entry'}</span>
@@ -579,14 +561,6 @@ export default function Admin() {
                       {p.stock}
                     </td>
                     <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
-                      <button
-                        type="button"
-                        onClick={() => openMediaForProduct(p._id)}
-                        className="archive-chip"
-                        style={{ padding: '6px 12px', marginRight: 8 }}
-                      >
-                        Studio Media
-                      </button>
                       <button
                         type="button"
                         onClick={() => edit(p)}
