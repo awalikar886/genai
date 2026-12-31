@@ -3084,52 +3084,76 @@ select option {
 
 :root {
   --ambient-layer:
-    radial-gradient(620px circle at 12% 18%, rgba(164, 114, 72, 0.16), transparent 62%),
-    radial-gradient(560px circle at 88% 26%, rgba(214, 197, 174, 0.11), transparent 60%),
-    radial-gradient(680px circle at 52% 84%, rgba(120, 84, 59, 0.14), transparent 65%);
-  --glass-layer-1: linear-gradient(155deg, rgba(255, 248, 238, 0.055) 0%, rgba(18, 16, 15, 0.68) 100%);
-  --glass-layer-2: linear-gradient(155deg, rgba(255, 248, 238, 0.09) 0%, rgba(20, 18, 16, 0.78) 100%);
-  --glass-specular: rgba(255, 248, 238, 0.14);
-  --glass-rim: rgba(214, 197, 174, 0.18);
-  --glass-rim-hover: rgba(243, 237, 227, 0.34);
+    radial-gradient(720px circle at 10% 16%, rgba(196, 128, 72, 0.28), transparent 62%),
+    radial-gradient(640px circle at 90% 28%, rgba(214, 197, 174, 0.19), transparent 58%),
+    radial-gradient(760px circle at 48% 88%, rgba(140, 92, 58, 0.24), transparent 64%);
+  --glass-layer-1: linear-gradient(155deg, rgba(255, 248, 238, 0.09) 0%, rgba(18, 16, 15, 0.62) 100%);
+  --glass-layer-2: linear-gradient(155deg, rgba(255, 248, 238, 0.13) 0%, rgba(20, 18, 16, 0.72) 100%);
+  --glass-specular: rgba(255, 248, 238, 0.22);
+  --glass-rim: rgba(214, 197, 174, 0.24);
+  --glass-rim-hover: rgba(243, 237, 227, 0.42);
   --glass-depth:
-    0 18px 44px rgba(0, 0, 0, 0.42),
+    0 20px 50px rgba(0, 0, 0, 0.48),
     inset 0 1px 0 var(--glass-specular),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.03);
+    inset 0 -1px 0 rgba(255, 255, 255, 0.04);
   --glass-depth-hover:
-    0 24px 58px rgba(0, 0, 0, 0.56),
-    inset 0 1px 0 rgba(255, 248, 238, 0.22),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.05);
+    0 28px 66px rgba(0, 0, 0, 0.6),
+    inset 0 1px 0 rgba(255, 248, 238, 0.3),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.06);
+  --skeleton-base: rgba(255, 248, 238, 0.06);
+  --skeleton-shine: rgba(255, 248, 238, 0.14);
 }
 
 [data-theme="light"] {
   --ambient-layer:
-    radial-gradient(640px circle at 12% 18%, rgba(196, 154, 114, 0.18), transparent 62%),
-    radial-gradient(560px circle at 88% 24%, rgba(214, 197, 174, 0.24), transparent 60%),
-    radial-gradient(680px circle at 50% 85%, rgba(154, 118, 86, 0.14), transparent 65%);
-  --glass-layer-1: linear-gradient(155deg, rgba(255, 255, 255, 0.78) 0%, rgba(248, 242, 234, 0.62) 100%);
-  --glass-layer-2: linear-gradient(155deg, rgba(255, 255, 255, 0.9) 0%, rgba(246, 239, 229, 0.76) 100%);
-  --glass-specular: rgba(255, 255, 255, 0.85);
-  --glass-rim: rgba(23, 20, 18, 0.1);
-  --glass-rim-hover: rgba(120, 84, 59, 0.3);
+    radial-gradient(720px circle at 10% 16%, rgba(206, 158, 112, 0.32), transparent 60%),
+    radial-gradient(640px circle at 90% 24%, rgba(226, 204, 176, 0.38), transparent 58%),
+    radial-gradient(760px circle at 48% 88%, rgba(168, 126, 88, 0.24), transparent 64%);
+  --glass-layer-1: linear-gradient(155deg, rgba(255, 255, 255, 0.84) 0%, rgba(248, 241, 232, 0.58) 100%);
+  --glass-layer-2: linear-gradient(155deg, rgba(255, 255, 255, 0.94) 0%, rgba(246, 238, 227, 0.72) 100%);
+  --glass-specular: rgba(255, 255, 255, 0.94);
+  --glass-rim: rgba(120, 84, 59, 0.16);
+  --glass-rim-hover: rgba(120, 84, 59, 0.38);
   --glass-depth:
-    0 14px 36px rgba(23, 20, 18, 0.08),
+    0 16px 40px rgba(76, 52, 36, 0.1),
     inset 0 1px 0 var(--glass-specular),
-    inset 0 -1px 0 rgba(23, 20, 18, 0.04);
-  --glass-depth-hover:
-    0 20px 48px rgba(23, 20, 18, 0.13),
-    inset 0 1px 0 #ffffff,
     inset 0 -1px 0 rgba(23, 20, 18, 0.05);
+  --glass-depth-hover:
+    0 24px 54px rgba(76, 52, 36, 0.16),
+    inset 0 1px 0 #ffffff,
+    inset 0 -1px 0 rgba(23, 20, 18, 0.06);
+  --skeleton-base: rgba(120, 84, 59, 0.08);
+  --skeleton-shine: rgba(255, 255, 255, 0.65);
+}
+
+@keyframes hoxAmbientDrift {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(1.5%, -1.5%, 0) scale(1.04);
+  }
+}
+
+@keyframes hoxShimmer {
+  0% {
+    background-position: -220% 0;
+  }
+  100% {
+    background-position: 220% 0;
+  }
 }
 
 /* Soft ambient light pools behind frosted glass surfaces */
 body::before {
   content: '';
   position: fixed;
-  inset: 0;
+  inset: -4%;
   z-index: -1;
   pointer-events: none;
   background: var(--ambient-layer);
+  filter: blur(8px);
+  animation: hoxAmbientDrift 18s ease-in-out infinite;
 }
 
 /* Layered frosted glass cards & containers */
@@ -3137,16 +3161,16 @@ body::before {
 .order-card-dark {
   background: var(--glass-layer-1);
   border: 1px solid var(--glass-rim);
-  backdrop-filter: blur(20px) saturate(135%);
-  -webkit-backdrop-filter: blur(20px) saturate(135%);
+  backdrop-filter: blur(22px) saturate(140%);
+  -webkit-backdrop-filter: blur(22px) saturate(140%);
   box-shadow: var(--glass-depth);
 }
 
 .archive-card {
   background: var(--glass-layer-1);
   border: 1px solid var(--glass-rim);
-  backdrop-filter: blur(18px) saturate(130%);
-  -webkit-backdrop-filter: blur(18px) saturate(130%);
+  backdrop-filter: blur(20px) saturate(135%);
+  -webkit-backdrop-filter: blur(20px) saturate(135%);
   box-shadow: var(--glass-depth);
 }
 
@@ -3160,8 +3184,8 @@ body::before {
 .archive-chat-fab {
   background: var(--glass-layer-2);
   border: 1px solid var(--glass-rim);
-  backdrop-filter: blur(22px) saturate(145%);
-  -webkit-backdrop-filter: blur(22px) saturate(145%);
+  backdrop-filter: blur(24px) saturate(150%);
+  -webkit-backdrop-filter: blur(24px) saturate(150%);
   box-shadow: var(--glass-depth);
 }
 
@@ -3174,7 +3198,41 @@ body::before {
 .archive-chat-window {
   background: var(--glass-layer-2);
   border: 1px solid var(--glass-rim);
-  backdrop-filter: blur(26px) saturate(150%);
-  -webkit-backdrop-filter: blur(26px) saturate(150%);
+  backdrop-filter: blur(28px) saturate(155%);
+  -webkit-backdrop-filter: blur(28px) saturate(155%);
   box-shadow: var(--glass-depth-hover);
+}
+
+/* Skeleton loading shimmer */
+.skeleton-card {
+  pointer-events: none;
+}
+
+.skeleton-block {
+  background: linear-gradient(
+    90deg,
+    var(--skeleton-base) 20%,
+    var(--skeleton-shine) 50%,
+    var(--skeleton-base) 80%
+  );
+  background-size: 220% 100%;
+  animation: hoxShimmer 1.45s ease-in-out infinite;
+  border-radius: 8px;
+}
+
+.skeleton-media {
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  border-radius: 0;
+}
+
+.skeleton-line {
+  border-radius: 6px;
+}
+
+.skeleton-btn {
+  width: 100%;
+  height: 38px;
+  border-radius: var(--radius-pill);
+  margin-top: 6px;
 }

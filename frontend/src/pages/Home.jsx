@@ -4,6 +4,7 @@ import { api } from '../api.js';
 import { useStore } from '../store.jsx';
 import Showroom360 from '../components/Showroom360.jsx';
 import ProductCard from '../components/ProductCard.jsx';
+import { ProductGridSkeleton } from '../components/Skeleton.jsx';
 
 export default function Home() {
   const { token, wishlist } = useStore();
@@ -233,20 +234,7 @@ export default function Home() {
               </div>
             )
           ) : loading ? (
-            <div className="archive-product-grid">
-              {[1, 2, 3, 4].map(n => (
-                <div
-                  key={n}
-                  style={{
-                    height: 390,
-                    borderRadius: 14,
-                    background: 'var(--bg-charcoal)',
-                    border: '1px solid var(--border-subtle)',
-                    opacity: 0.6,
-                  }}
-                />
-              ))}
-            </div>
+            <ProductGridSkeleton count={8} />
           ) : products.length > 0 ? (
             <div className="archive-product-grid">
               {products.map(p => (

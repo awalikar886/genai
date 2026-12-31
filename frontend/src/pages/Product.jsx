@@ -18,6 +18,7 @@ import {
 import { api, inr, getProductDiscount } from '../api.js';
 import { useStore, ARCHIVE_SIZES } from '../store.jsx';
 import ProductCard from '../components/ProductCard.jsx';
+import { ProductDetailSkeleton } from '../components/Skeleton.jsx';
 
 export default function Product() {
   const { id } = useParams();
@@ -71,12 +72,7 @@ export default function Product() {
   }
 
   if (!d) {
-    return (
-      <div className="page-shell" style={{ textAlign: 'center', paddingTop: 150 }}>
-        <div className="editorial-eyebrow">Preparing Product Studio...</div>
-        <p style={{ color: 'var(--text-muted)' }}>Loading product media &amp; specifications</p>
-      </div>
-    );
+    return <ProductDetailSkeleton />;
   }
 
   const { product: p, related = [] } = d;

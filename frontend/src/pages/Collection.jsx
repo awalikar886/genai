@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { api } from '../api.js';
 import { useStore } from '../store.jsx';
 import ProductCard from '../components/ProductCard.jsx';
+import { ProductGridSkeleton } from '../components/Skeleton.jsx';
 
 export default function Collection({ mode = 'collection' }) {
   const { wishlist } = useStore();
@@ -202,11 +203,7 @@ export default function Collection({ mode = 'collection' }) {
           </div>
         )
       ) : loading ? (
-        <div className="archive-product-grid">
-          {[1, 2, 3, 4].map(n => (
-            <div key={n} style={{ height: 390, borderRadius: 14, background: 'var(--bg-charcoal)', opacity: 0.55 }} />
-          ))}
-        </div>
+        <ProductGridSkeleton count={8} />
       ) : products.length ? (
         <div className="archive-product-grid">
           {products.map(p => (
