@@ -3076,3 +3076,105 @@ select option {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* ==========================================================================
+   AMBIENT LIGHT & LAYERED GLASS SYSTEM
+   (Keeps the hero banner untouched while adding depth & frosted layers)
+   ========================================================================== */
+
+:root {
+  --ambient-layer:
+    radial-gradient(620px circle at 12% 18%, rgba(164, 114, 72, 0.16), transparent 62%),
+    radial-gradient(560px circle at 88% 26%, rgba(214, 197, 174, 0.11), transparent 60%),
+    radial-gradient(680px circle at 52% 84%, rgba(120, 84, 59, 0.14), transparent 65%);
+  --glass-layer-1: linear-gradient(155deg, rgba(255, 248, 238, 0.055) 0%, rgba(18, 16, 15, 0.68) 100%);
+  --glass-layer-2: linear-gradient(155deg, rgba(255, 248, 238, 0.09) 0%, rgba(20, 18, 16, 0.78) 100%);
+  --glass-specular: rgba(255, 248, 238, 0.14);
+  --glass-rim: rgba(214, 197, 174, 0.18);
+  --glass-rim-hover: rgba(243, 237, 227, 0.34);
+  --glass-depth:
+    0 18px 44px rgba(0, 0, 0, 0.42),
+    inset 0 1px 0 var(--glass-specular),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.03);
+  --glass-depth-hover:
+    0 24px 58px rgba(0, 0, 0, 0.56),
+    inset 0 1px 0 rgba(255, 248, 238, 0.22),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.05);
+}
+
+[data-theme="light"] {
+  --ambient-layer:
+    radial-gradient(640px circle at 12% 18%, rgba(196, 154, 114, 0.18), transparent 62%),
+    radial-gradient(560px circle at 88% 24%, rgba(214, 197, 174, 0.24), transparent 60%),
+    radial-gradient(680px circle at 50% 85%, rgba(154, 118, 86, 0.14), transparent 65%);
+  --glass-layer-1: linear-gradient(155deg, rgba(255, 255, 255, 0.78) 0%, rgba(248, 242, 234, 0.62) 100%);
+  --glass-layer-2: linear-gradient(155deg, rgba(255, 255, 255, 0.9) 0%, rgba(246, 239, 229, 0.76) 100%);
+  --glass-specular: rgba(255, 255, 255, 0.85);
+  --glass-rim: rgba(23, 20, 18, 0.1);
+  --glass-rim-hover: rgba(120, 84, 59, 0.3);
+  --glass-depth:
+    0 14px 36px rgba(23, 20, 18, 0.08),
+    inset 0 1px 0 var(--glass-specular),
+    inset 0 -1px 0 rgba(23, 20, 18, 0.04);
+  --glass-depth-hover:
+    0 20px 48px rgba(23, 20, 18, 0.13),
+    inset 0 1px 0 #ffffff,
+    inset 0 -1px 0 rgba(23, 20, 18, 0.05);
+}
+
+/* Soft ambient light pools behind frosted glass surfaces */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--ambient-layer);
+}
+
+/* Layered frosted glass cards & containers */
+.glass-card,
+.order-card-dark {
+  background: var(--glass-layer-1);
+  border: 1px solid var(--glass-rim);
+  backdrop-filter: blur(20px) saturate(135%);
+  -webkit-backdrop-filter: blur(20px) saturate(135%);
+  box-shadow: var(--glass-depth);
+}
+
+.archive-card {
+  background: var(--glass-layer-1);
+  border: 1px solid var(--glass-rim);
+  backdrop-filter: blur(18px) saturate(130%);
+  -webkit-backdrop-filter: blur(18px) saturate(130%);
+  box-shadow: var(--glass-depth);
+}
+
+.archive-card:hover {
+  border-color: var(--glass-rim-hover);
+  box-shadow: var(--glass-depth-hover);
+}
+
+/* Elevated second-tier glass for floating pills & chat concierge */
+.glass-pill-btn,
+.archive-chat-fab {
+  background: var(--glass-layer-2);
+  border: 1px solid var(--glass-rim);
+  backdrop-filter: blur(22px) saturate(145%);
+  -webkit-backdrop-filter: blur(22px) saturate(145%);
+  box-shadow: var(--glass-depth);
+}
+
+.glass-pill-btn:hover,
+.archive-chat-fab:hover {
+  border-color: var(--glass-rim-hover);
+  box-shadow: var(--glass-depth-hover);
+}
+
+.archive-chat-window {
+  background: var(--glass-layer-2);
+  border: 1px solid var(--glass-rim);
+  backdrop-filter: blur(26px) saturate(150%);
+  -webkit-backdrop-filter: blur(26px) saturate(150%);
+  box-shadow: var(--glass-depth-hover);
+}
