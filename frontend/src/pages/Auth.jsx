@@ -16,7 +16,7 @@ const POLICY_COPY = {
   privacy: {
     title: 'Privacy Policy',
     points: [
-      'Your Gmail / email address and encrypted password are used solely for authentication and order updates.',
+      'Your email address and encrypted password are used solely for authentication and order updates.',
       'We do not sell or share your personal contact information with third-party advertisers.',
       'You can sign out at any time from the account menu or request data deletion via Client Services.',
     ],
@@ -66,7 +66,7 @@ export default function Auth({ mode }) {
       return;
     }
     if (!form.email.trim() || !form.email.includes('@')) {
-      setErr('Please enter a valid Gmail or email address.');
+      setErr('Please enter a valid email address.');
       return;
     }
     if (form.password.length < 6) {
@@ -205,13 +205,13 @@ export default function Auth({ mode }) {
             <div className="auth-input-box">
               <span className="auth-input-prefix auth-gmail-prefix">
                 <Mail size={14} aria-hidden="true" />
-                <span>Gmail</span>
+                <span>Email</span>
               </span>
               <input
                 id="auth-email"
                 type="email"
                 className="auth-offer-input"
-                placeholder="Enter your Gmail (name@gmail.com)*"
+                placeholder="Enter your email address*"
                 value={form.email}
                 onChange={handleChange('email')}
                 autoComplete="email"
@@ -304,7 +304,7 @@ export default function Auth({ mode }) {
           {showHelp && (
             <div className="auth-help-panel">
               <p>
-                Use any registered Gmail/email and password (at least 6 characters). New here?{' '}
+                Use any registered email and password (at least 6 characters). New here?{' '}
                 <Link to="/register" className="auth-pink-inline">
                   Create an account
                 </Link>

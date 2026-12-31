@@ -60,7 +60,7 @@ const pick = (arr, seedText = '') => {
 
 function formatColorList(p) {
   const names = (p.variants || []).map(v => v.name || v.variantId).filter(Boolean);
-  return names.length ? names.join(', ') : 'Obsidian, Warm Umber, Raw Cream, Sandstone';
+  return names.length ? names.join(', ') : '';
 }
 
 function detectSensitiveData(text) {
@@ -740,7 +740,8 @@ function formatSearchResponse({ text, parsed, discovery, searchResult, lastProdu
 
   const lines = shown.map(p => {
     const snippet = p.description ? p.description.split('.')[0] : '';
-    return `• **${p.name}** — ${fmt(p.price)} (★ ${p.rating || 4.5}, ${p.stock} in stock) · Colors: ${formatColorList(p)}${snippet ? ` — ${snippet}` : ''}`;
+    const colors = formatColorList(p);
+    return `• **${p.name}** — ${fmt(p.price)} (★ ${p.rating || 4.5}, ${p.stock} in stock)${colors ? ` · Colors: ${colors}` : ''}${snippet ? ` — ${snippet}` : ''}`;
   });
 
   return {
@@ -880,13 +881,20 @@ async function handleBuiltInConversation({
   if (intent === INTENTS.PRODUCT_DETAILS && (lastProducts.length || searchResult.inStock.length)) {
     const pool = lastProducts.length ? lastProducts : searchResult.inStock;
     if (/\b(color|colour|shade|finish|variant)\b/i.test(norm)) {
-      const summary = pool.slice(0, 2).map(p => `${p.name} comes in ${formatColorList(p)}`).join(' · ');
+      const summary = pool
+        .slice(0, 2)
+        .map(p => {
+          const colors = formatColorList(p);
+          return colors ? `${p.name} comes in ${colors}` : `${p.name} comes in the shown single finish`;
+        })
+        .join(' · ');
       return { reply: `Available colors: ${summary}.`, products: pool.slice(0, 2) };
     }
     const item = findMentionedProduct(norm, pool);
     if (item) {
+      const itemColors = formatColorList(item);
       return {
-        reply: `${item.name} — ${fmt(item.price)} (★ ${item.rating || 4.5}, ${item.stock} in stock).\n• Colors: ${formatColorList(item)}\n• Sizes: ${VALID_SIZES.join(', ')}\n• Details: ${item.description}`,
+        reply: `${item.name} — ${fmt(item.price)} (★ ${item.rating || 4.5}, ${item.stock} in stock).${itemColors ? `\n• Colors: ${itemColors}` : ''}\n• Sizes: ${VALID_SIZES.join(', ')}\n• Details: ${item.description}`,
         products: [item],
       };
     }

@@ -266,7 +266,7 @@ const products = [
   P(
     'Sculpted Leather Crossbody Bag',
     'HOX-ACC-021',
-    'Accessories',
+    'Bags',
     5290,
     4.8,
     20,
@@ -278,7 +278,7 @@ const products = [
   P(
     'Low-Top Atelier Leather Sneakers',
     'HOX-ACC-022',
-    'Accessories',
+    'Footwear',
     6890,
     4.7,
     26,
@@ -302,7 +302,7 @@ const products = [
   P(
     'HOX Heritage Garment Tote',
     'HOX-ACC-024',
-    'Accessories',
+    'Bags',
     3590,
     4.6,
     30,
