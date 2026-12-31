@@ -1,5 +1,5 @@
 const path = require('path');
-const sharp = require('sharp');
+const getSharp = () => require('sharp');
 const AdmZip = require('adm-zip');
 const { getStorageProvider, sanitizeSegment } = require('./storage');
 
@@ -27,7 +27,7 @@ async function validateImageBuffer(buffer, filename = 'frame') {
   }
   let meta;
   try {
-    meta = await sharp(buffer, { failOn: 'error' }).metadata();
+    meta = await getSharp()(buffer, { failOn: 'error' }).metadata();
   } catch {
     throw new Error(`Corrupt or unsupported image data in "${filename}"`);
   }
@@ -112,7 +112,7 @@ function extractZipFramesSafely(zipBuffer) {
 }
 
 async function computePerceptualHash(buffer) {
-  const { data } = await sharp(buffer)
+  const { data } = await getSharp()(buffer)
     .greyscale()
     .resize(9, 8, { fit: 'fill' })
     .raw()
@@ -203,7 +203,7 @@ async function processFrameSequence({
     );
 
     const makeResized = (w, h) => {
-      let pipeline = sharp(file.buffer).rotate().resize(w, h, {
+      let pipeline = getSharp()(file.buffer).rotate().resize(w, h, {
         fit: 'contain',
         background: bg,
       });

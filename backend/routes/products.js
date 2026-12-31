@@ -1,7 +1,7 @@
 const crypto = require('crypto');
 const router = require('express').Router();
 const multer = require('multer');
-const sharp = require('sharp');
+const getSharp = () => require('sharp');
 const { Product, Order, ProductMedia } = require('../models');
 const { wrap, fail, auth, admin, optionalAuth } = require('../middleware');
 const { validateImageBuffer } = require('../services/imageProcessor');
@@ -130,7 +130,7 @@ router.post(
     for (let i = 0; i < files.length; i++) {
       const f = files[i];
       await validateImageBuffer(f.buffer, f.originalname || `image-${i + 1}`);
-      const webpBuffer = await sharp(f.buffer)
+      const webpBuffer = await getSharp()(f.buffer)
         .rotate()
         .resize({ width: 1600, height: 1600, fit: 'inside', withoutEnlargement: true })
         .webp({ quality: 88 })

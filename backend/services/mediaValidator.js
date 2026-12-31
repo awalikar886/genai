@@ -1,4 +1,4 @@
-const sharp = require('sharp');
+const getSharp = () => require('sharp');
 const { ProductMedia } = require('../models');
 const { getStorageProvider } = require('./storage');
 const { validateModelAsset } = require('./blenderRenderer');
@@ -51,7 +51,7 @@ async function validateMediaQuality(media, { expectedFrames = null, glbBuffer = 
 
       try {
         const buf = await storage.download(f.objectKey);
-        const meta = await sharp(buf, { failOn: 'error' }).metadata();
+        const meta = await getSharp()(buf, { failOn: 'error' }).metadata();
         if (!meta.width || !meta.height) {
           issues.push(`Frame #${i + 1} failed image dimension check`);
           break;
