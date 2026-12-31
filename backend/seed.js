@@ -365,7 +365,7 @@ async function seedData(reset = false) {
   return products.length;
 }
 
-module.exports = { seedData };
+module.exports = { seedData, products };
 
 if (require.main === module) {
   (async () => {
