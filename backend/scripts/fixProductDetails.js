@@ -28,6 +28,33 @@ const FIXES = [
   { sku: 'HOX-ACC-021', update: { category: 'Bags' } },
   { sku: 'HOX-ACC-022', update: { category: 'Footwear' } },
   { sku: 'HOX-ACC-024', update: { category: 'Bags' } },
+  {
+    sku: 'HOX-HOD-006',
+    update: {
+      name: 'Geometric Patterned Long Coat',
+      category: 'Outerwear',
+      description: 'Statement autumn-weight tailored long coat featuring an abstract rust, brown, and charcoal geometric pattern.',
+      tags: ['coat', 'patterned', 'outerwear', 'autumn', 'editorial'],
+    },
+  },
+  {
+    sku: 'HOX-HOD-007',
+    update: {
+      name: 'Maneki Graphic Cotton T-Shirt',
+      category: 'T-Shirts',
+      description: 'Relaxed beige cotton crew-neck tee featuring a bold cobalt blue lucky-cat graphic print on the front.',
+      tags: ['t-shirt', 'graphic', 'cat', 'casual', 'streetwear'],
+    },
+  },
+  {
+    sku: 'HOX-HOD-008',
+    update: {
+      name: 'Brushed Fleece Crewneck Sweatshirt',
+      category: 'Hoodies',
+      description: 'Soft brushed cotton-fleece crewneck sweatshirt in optic white with ribbed collar, cuffs, and hem.',
+      tags: ['sweatshirt', 'fleece', 'crewneck', 'white', 'basics'],
+    },
+  },
 ];
 
 async function main() {
