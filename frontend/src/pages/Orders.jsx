@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { Package, Heart, LogOut, Shield, Tag, CreditCard, MapPin, Sliders, Sun, Moon, Volume2, VolumeX } from 'lucide-react';
+import { Package, Heart, LogOut, Shield, Tag, CreditCard, MapPin, Sliders, Sun, Moon } from 'lucide-react';
 import { api, inr } from '../api.js';
 import { useStore } from '../store.jsx';
 
@@ -13,7 +13,7 @@ const COUPONS = [
 ];
 
 export default function Orders() {
-  const { token, user, wishlist, logout, showToast, theme, toggleTheme, soundEnabled, toggleSound } = useStore();
+  const { token, user, wishlist, logout, showToast, theme, toggleTheme } = useStore();
   const nav = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const rawTab = searchParams.get('tab') || 'orders';
@@ -233,10 +233,6 @@ export default function Orders() {
             <button type="button" className="btn-luxury-outline" onClick={toggleTheme}>
               {theme === 'dark' ? <Sun size={14} /> : <Moon size={14} />}
               <span>Appearance: {theme === 'dark' ? 'Dark' : 'Light'} Mode</span>
-            </button>
-            <button type="button" className="btn-luxury-outline" onClick={toggleSound}>
-              {soundEnabled ? <Volume2 size={14} /> : <VolumeX size={14} />}
-              <span>Boutique Audio: {soundEnabled ? 'On' : 'Muted'}</span>
             </button>
           </div>
         </div>
